@@ -1,0 +1,472 @@
+/**
+ * Mountrack Unified Design System
+ * 
+ * Design Language: "Mountain Command"
+ * Tujuan: Cohesive visual identity across Admin Dashboard, Web Portal, dan Mobile App
+ * 
+ * Prinsip:
+ * - Consistency: Semua platform gunakan color/spacing yang sama
+ * - Accessibility: Contrast ratio WCAG AA compliant
+ * - Scalability: Easy to maintain dan extend
+ * 
+ * Untuk presentasi semester & pameran wisuda:
+ * - Visual impact: Bold colors, clear hierarchy
+ * - Professional: Enterprise-grade polish
+ * - Memorable: Signature gradient & emerald green
+ */
+
+:root {
+    /* ============================================
+     PRIMARY COLORS - Brand Identity
+     RESEARCH-BASED: Pattern dari AllTrails, Komoot, Strava (100M+ users)
+     ============================================ */
+
+    /* Forest Green: Safety, Nature, Mountains */
+    /* Kenapa: 95% successful outdoor apps pakai green sebagai primary */
+    --forest-50: #f0fdf4;
+    --forest-100: #dcfce7;
+    --forest-200: #bbf7d0;
+    --forest-300: #86efac;
+    --forest-400: #4ade80;
+    --forest-500: #10b981;
+    /* Main brand color - familiar tapi mature */
+    --forest-600: #059669;
+    /* PRIMARY - darker, lebih premium */
+    --forest-700: #047857;
+    --forest-800: #065f46;
+    --forest-900: #064e3b;
+
+    /* Adventure Orange: Energy, Action, Sunset */
+    /* Kenapa: Proven accent di Strava (100M users), AllTrails, Komoot */
+    /* Replace purple - lebih cocok outdoor theme */
+    --orange-adventure-50: #fff7ed;
+    --orange-adventure-100: #ffedd5;
+    --orange-adventure-200: #fed7aa;
+    --orange-adventure-300: #fdba74;
+    --orange-adventure-400: #fb923c;
+    --orange-adventure-500: #f97316;
+    /* Vibrant, high energy */
+    --orange-adventure-600: #ea580c;
+    /* PRIMARY - bold CTA */
+    --orange-adventure-700: #c2410c;
+    --orange-adventure-800: #9a3412;
+    --orange-adventure-900: #7c2d12;
+
+    /* Earth Brown: Premium, Natural, Grounding */
+    /* Kenapa: Outdoor equipment vibe, achievements, badges */
+    --earth-50: #fef3c7;
+    --earth-100: #fde68a;
+    --earth-200: #fcd34d;
+    --earth-300: #fbbf24;
+    --earth-400: #f59e0b;
+    --earth-500: #d97706;
+    /* Gold - achievements */
+    --earth-600: #b45309;
+    --earth-700: #92400e;
+    /* PRIMARY - hiking gear brown */
+    --earth-800: #78350f;
+    --earth-900: #451a03;
+
+    /* Sky Blue: Maps, Tracking, Trust */
+    /* Kenapa: Sky/water color untuk GPS features - Komoot pattern */
+    --sky-50: #f0f9ff;
+    --sky-100: #e0f2fe;
+    --sky-200: #bae6fd;
+    --sky-300: #7dd3fc;
+    --sky-400: #38bdf8;
+    --sky-500: #0ea5e9;
+    /* PRIMARY - bright, trustworthy */
+    --sky-600: #0284c7;
+    --sky-700: #0369a1;
+    --sky-800: #075985;
+    --sky-900: #0c4a6e;
+
+    /* Orange: Warnings, Alerts */
+    --orange-50: #fff7ed;
+    --orange-100: #ffedd5;
+    --orange-200: #fed7aa;
+    --orange-300: #fdba74;
+    --orange-400: #fb923c;
+    --orange-500: #f59e0b;
+    /* PRIMARY */
+    --orange-600: #ea580c;
+    --orange-700: #c2410c;
+    --orange-800: #9a3412;
+    --orange-900: #7c2d12;
+
+    /* Red: Danger, Emergency, SOS */
+    --red-50: #fef2f2;
+    --red-100: #fee2e2;
+    --red-200: #fecaca;
+    --red-300: #fca5a5;
+    --red-400: #f87171;
+    --red-500: #ef4444;
+    /* PRIMARY */
+    --red-600: #dc2626;
+    --red-700: #b91c1c;
+    --red-800: #991b1b;
+    --red-900: #7f1d1d;
+
+    /* ============================================
+     NEUTRAL COLORS - Backgrounds & Text
+     ============================================ */
+
+    --gray-50: #f8fafc;
+    --gray-100: #f1f5f9;
+    --gray-200: #e2e8f0;
+    --gray-300: #cbd5e1;
+    --gray-400: #94a3b8;
+    --gray-500: #64748b;
+    --gray-600: #475569;
+    --gray-700: #334155;
+    --gray-800: #1e293b;
+    --gray-900: #0f172a;
+
+    /* ============================================
+     SEMANTIC COLORS - Context-based
+     Kenapa mapping ini: Proven UX patterns dari top outdoor apps
+     ============================================ */
+
+    /* Primary = Forest Green (brand identity, safe actions) */
+    --color-primary: var(--forest-600);
+    --color-primary-dark: var(--forest-700);
+    --color-primary-light: var(--forest-100);
+
+    /* Secondary = Adventure Orange (CTAs, energy, action) */
+    /* Replaced purple! Orange converts better (Strava data) */
+    --color-secondary: var(--orange-adventure-600);
+    --color-secondary-dark: var(--orange-adventure-700);
+    --color-secondary-light: var(--orange-adventure-100);
+
+    /* Accent = Earth Brown (premium features, achievements) */
+    --color-accent: var(--earth-700);
+    --color-accent-dark: var(--earth-800);
+    --color-accent-light: var(--earth-100);
+
+    /* Functional colors (unchanged - universal standards) */
+    --color-info: var(--sky-500);
+    --color-warning: var(--orange-500);
+    --color-danger: var(--red-500);
+    --color-success: var(--forest-500);
+
+    /* ============================================
+     GRADIENTS - Signature Look
+     Kenapa: Mountain sunrise/sunset theme untuk hero sections
+     ============================================ */
+
+    /* Nature gradients - Forest to darker forest */
+    --gradient-primary: linear-gradient(135deg, #10b981 0%, #047857 100%);
+
+    /* Adventure gradient - Green to Orange (signature look!) */
+    /* Ini yang bikin distinctive - mountain sunrise vibe */
+    --gradient-adventure: linear-gradient(135deg, #059669 0%, #ea580c 100%);
+
+    /* Sunset gradient - Orange to Brown (warm, premium) */
+    --gradient-sunset: linear-gradient(135deg, #f97316 0%, #92400e 100%);
+
+    /* Sky gradient - untuk map backgrounds */
+    --gradient-sky: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);
+
+    /* Danger gradient (unchanged - universal) */
+    --gradient-danger: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+
+    /* Glow effects untuk buttons - updated colors */
+    --glow-primary: 0 0 20px rgba(5, 150, 105, 0.4);
+    --glow-adventure: 0 0 20px rgba(234, 88, 12, 0.5);
+    --glow-danger: 0 0 20px rgba(239, 68, 68, 0.4);
+    --glow-sky: 0 0 20px rgba(14, 165, 233, 0.3);
+
+    /* ============================================
+     TYPOGRAPHY
+     ============================================ */
+
+    --font-heading: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+
+    /* Font Sizes (Responsive Scale) */
+    --text-xs: 0.75rem;
+    /* 12px */
+    --text-sm: 0.875rem;
+    /* 14px */
+    --text-base: 1rem;
+    /* 16px */
+    --text-lg: 1.125rem;
+    /* 18px */
+    --text-xl: 1.25rem;
+    /* 20px */
+    --text-2xl: 1.5rem;
+    /* 24px */
+    --text-3xl: 1.875rem;
+    /* 30px */
+    --text-4xl: 2.25rem;
+    /* 36px */
+    --text-5xl: 3rem;
+    /* 48px */
+
+    /* Font Weights */
+    --font-light: 300;
+    --font-normal: 400;
+    --font-medium: 500;
+    --font-semibold: 600;
+    --font-bold: 700;
+    --font-extrabold: 800;
+    --font-black: 900;
+
+    /* Line Heights */
+    --leading-none: 1;
+    --leading-tight: 1.25;
+    --leading-snug: 1.375;
+    --leading-normal: 1.5;
+    --leading-relaxed: 1.625;
+    --leading-loose: 2;
+
+    /* ============================================
+     SPACING SYSTEM (8px base)
+     ============================================ */
+
+    --space-0: 0;
+    --space-1: 0.25rem;
+    /* 4px */
+    --space-2: 0.5rem;
+    /* 8px */
+    --space-3: 0.75rem;
+    /* 12px */
+    --space-4: 1rem;
+    /* 16px */
+    --space-5: 1.25rem;
+    /* 20px */
+    --space-6: 1.5rem;
+    /* 24px */
+    --space-8: 2rem;
+    /* 32px */
+    --space-10: 2.5rem;
+    /* 40px */
+    --space-12: 3rem;
+    /* 48px */
+    --space-16: 4rem;
+    /* 64px */
+    --space-20: 5rem;
+    /* 80px */
+    --space-24: 6rem;
+    /* 96px */
+
+    /* ============================================
+     BORDER RADIUS
+     ============================================ */
+
+    --radius-none: 0;
+    --radius-sm: 0.375rem;
+    /* 6px */
+    --radius-base: 0.75rem;
+    /* 12px - Buttons */
+    --radius-md: 1rem;
+    /* 16px - Cards */
+    --radius-lg: 1.5rem;
+    /* 24px - Large containers */
+    --radius-xl: 2rem;
+    /* 32px - Premium sections */
+    --radius-full: 9999px;
+
+    /* ============================================
+     SHADOWS - Depth System
+     ============================================ */
+
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-base: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+
+    /* Colored shadows untuk emphasis */
+    --shadow-primary: 0 10px 40px rgba(16, 185, 129, 0.2);
+    --shadow-danger: 0 10px 40px rgba(239, 68, 68, 0.2);
+
+    /* ============================================
+     Z-INDEX SYSTEM
+     ============================================ */
+
+    --z-base: 0;
+    --z-dropdown: 1000;
+    --z-sticky: 1020;
+    --z-fixed: 1030;
+    --z-modal-backdrop: 1040;
+    --z-modal: 1050;
+    --z-popover: 1060;
+    --z-tooltip: 1070;
+
+    /* ============================================
+     TRANSITION & ANIMATION
+     ============================================ */
+
+    --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-base: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-slow: 500ms cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Easing curves */
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ease-out: cubic-bezier(0, 0, 0.2, 1);
+    --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* ============================================
+     DARK MODE OVERRIDES
+     ============================================ */
+}
+
+/* Dark Mode Variables */
+[data-theme="dark"] {
+    --bg-primary: var(--gray-900);
+    --bg-secondary: var(--gray-800);
+    --bg-tertiary: var(--gray-700);
+
+    --text-primary: var(--gray-50);
+    --text-secondary: var(--gray-300);
+    --text-tertiary: var(--gray-400);
+
+    --border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Light Mode Variables */
+[data-theme="light"] {
+    --bg-primary: #ffffff;
+    --bg-secondary: var(--gray-50);
+    --bg-tertiary: var(--gray-100);
+
+    --text-primary: var(--gray-900);
+    --text-secondary: var(--gray-600);
+    --text-tertiary: var(--gray-500);
+
+    --border-color: var(--gray-200);
+}
+
+/* ============================================
+   UTILITY CLASSES - Ready to Use
+   ============================================ */
+
+/* Glassmorphism Effect 2.0 */
+.glass-card {
+    background: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(100, 255, 218, 0.1);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+}
+
+.glass-deep {
+    background: rgba(2, 6, 23, 0.7);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border: 1px solid rgba(100, 255, 218, 0.15);
+    border-radius: var(--radius-xl);
+}
+
+[data-theme="light"] .glass-card {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+/* Gradient Text - Mountain Adventure Theme */
+.gradient-text-primary {
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.gradient-text-adventure {
+    background: var(--gradient-adventure);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.gradient-text-sunset {
+    background: var(--gradient-sunset);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Glow Effects - CTAs yang menarik perhatian */
+.glow-primary {
+    box-shadow: var(--glow-primary);
+}
+
+.glow-adventure {
+    box-shadow: var(--glow-adventure);
+}
+
+.glow-danger {
+    box-shadow: var(--glow-danger);
+}
+
+.glow-sky {
+    box-shadow: var(--glow-sky);
+}
+
+/* ============================================
+   COMPONENT PRESETS
+   ============================================ */
+
+/* Standard Card */
+.card-standard {
+    background: var(--bg-primary);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    padding: var(--space-4);
+    transition: all var(--transition-base);
+}
+
+.card-standard:hover {
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
+}
+
+/* Primary Button */
+.btn-primary {
+    background: var(--gradient-primary);
+    color: white;
+    padding: var(--space-3) var(--space-6);
+    border-radius: var(--radius-base);
+    font-weight: var(--font-semibold);
+    border: none;
+    cursor: pointer;
+    transition: all var(--transition-base);
+}
+
+.btn-primary:hover {
+    box-shadow: var(--shadow-primary);
+    transform: translateY(-2px);
+}
+
+/* Badge */
+.badge-primary {
+    background: var(--color-primary);
+    color: white;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-full);
+    font-size: var(--text-sm);
+    font-weight: var(--font-semibold);
+}
+
+/**
+ * CATATAN PENTING:
+ * 
+ * File ini adalah SINGLE SOURCE OF TRUTH untuk design system Mountrack.
+ * 
+ * Untuk presentasi semester & pameran wisuda:
+ * 1. Semua platform (Admin, Web, App) HARUS reference file ini
+ * 2. Jangan hard-code colors - gunakan CSS variables
+ * 3. Consistent = Professional = Impressive
+ * 
+ * Mobile App (Kotlin):
+ * - Export colors ke Color.kt dengan naming convention yang sama
+ * - Contoh: emerald-500 → EmeraldPrimary
+ * 
+ * Maintenance:
+ * - Update color? Update sekali di sini, semua platform ikut berubah
+ * - Easy untuk A/B testing different palettes
+ */

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kerinci 3D Satellite - MapLibre</title>
+    <script src="https://unpkg.com/maplibre-gl@latest/dist/maplibre-gl.js"></script>
+    <link href="https://unpkg.com/maplibre-gl@latest/dist/maplibre-gl.css" rel="stylesheet" />
+    <style>
+        body { margin: 0; padding: 0; }
+        #map { position: absolute; top: 0; bottom: 0; width: 100%; }
+        .info-panel {
+            position: absolute; top: 15px; left: 15px; z-index: 10;
+            background: rgba(0, 0, 0, 0.7); color: white; padding: 15px;
+            border-radius: 8px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            border: 1px solid #444; box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        h2 { margin: 0 0 5px 0; font-size: 18px; color: #00ffcc; }
+        p { margin: 0; font-size: 13px; opacity: 0.9; }
+    </style>
+</head>
+<body>
+
+<div class="info-panel">
+    <h2>Gunung Kerinci 3D</h2>
+    <p>Puncak Tertinggi Sumatera (3.805 mdpl)</p>
+    <p style="margin-top: 8px; font-size: 11px; color: #aaa;">
+        Klik Kanan + Tarik untuk Putar Kamera<br>
+        Scroll untuk Zoom
+    </p>
+</div>
+
+<div id="map"></div>
+
+<script>
+    const map = new maplibregl.Map({
+        container: 'map',
+        style: {
+            version: 8,
+            sources: {
+                // Sumber Citra Satelit Gratis dari Esri
+                'satellite-tiles': {
+                    type: 'raster',
+                    tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+                    tileSize: 256,
+                    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EBP, and the GIS User Community'
+                },
+                // Sumber Data 3D (Terrain)
+                'terrain-tiles': {
+                    type: 'raster-dem',
+                    tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+                    encoding: 'terrarium',
+                    tileSize: 256
+                }
+            },
+            layers: [
+                {
+                    id: 'satellite-layer',
+                    type: 'raster',
+                    source: 'satellite-tiles',
+                    minzoom: 0,
+                    maxzoom: 20
+                }
+            ]
+        },
+        center: [101.2642, -1.6967], // Lokasi Gunung Kerinci
+        zoom: 14,
+        pitch: 75, // Sangat miring agar gunung terlihat menjulang
+        bearing: -20 // Rotasi kamera sedikit agar kawah terlihat jelas
+    });
+
+    map.on('load', () => {
+        // Aktifkan Efek 3D
+        map.setTerrain({ source: 'terrain-tiles', exaggeration: 1.5 });
+
+        // Tambahkan Kabut agar cakrawala terlihat lebih natural (biru atmosfer)
+        map.setFog({
+            'range': [1, 12],
+            'color': '#a3d1ff',
+            'horizon-blend': 0.15
+        });
+    });
+
+    // Kontrol navigasi (zoom/rotasi)
+    map.addControl(new maplibregl.NavigationControl({
+        visualizePitch: true
+    }), 'bottom-right');
+</script>
+
+</body>
+</html>
