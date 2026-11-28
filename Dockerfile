@@ -13,8 +13,6 @@ RUN apt-get update && apt-get install -y \
     libicu-dev \
     zip \
     unzip \
-    nodejs \
-    npm \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j$(nproc) \
         pdo_mysql \
@@ -56,10 +54,8 @@ COPY . .
 # Re-run composer scripts after copying full source
 RUN composer dump-autoload --optimize --no-dev
 
-# Build frontend assets if package.json exists
-RUN if [ -f package-lock.json ]; then npm ci && npm run prod; \
-    elif [ -f package.json ]; then npm install && npm run prod; fi \
-    && rm -rf node_modules
+# NOTE: Frontend assets (public/js, public/css) are pre-built and committed to repo.
+# No npm build needed in Docker - assets are already in public/ directory.
 
 # Ensure storage and cache directories exist with proper permissions
 RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
