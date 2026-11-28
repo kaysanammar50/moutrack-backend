@@ -1,15 +1,35 @@
 @extends('layouts.adventure')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h6 class="text-safety-orange text-uppercase fw-bold ls-1 mb-1">Safety First</h6>
-        <h2 class="text-white fw-bold mb-0">Kontak Darurat<i class="fas fa-kit-medical ms-3 text-danger"></i></h2>
+<div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="text-white fw-bold mb-1">{{ __('dashboard.nav.rescue_command_hub') }}</h2>
+            <p class="text-muted mb-0">{{ __('dashboard.live_monitor.subtitle') }}</p>
+        </div>
+        <a href="{{ url('/kontak/create') }}" class="btn btn-danger fw-bold">
+            <i class="fas fa-plus me-2"></i>{{ __('dashboard.nav.emergency_contacts') }}
+        </a>
     </div>
-    <a href="{{ url('/kontak/create') }}" class="btn btn-safety-orange text-dark fw-bold">
-        <i class="fas fa-plus me-2"></i>Tambah Kontak
-    </a>
-</div>
+
+    <!-- TACTICAL RESCUE TABS -->
+    <ul class="nav nav-tabs border-secondary mb-4" id="rescueHubTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <a class="nav-link bg-transparent border-0 text-white-50" href="{{ url('/sos-center') }}">
+                <i class="fas fa-satellite-dish me-2"></i>{{ __('dashboard.nav.sos_center') }}
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link active bg-transparent border-0 border-bottom border-danger border-3 fw-bold text-danger" href="{{ url('/kontak') }}">
+                <i class="fas fa-phone-alt me-2"></i>{{ __('dashboard.nav.emergency_contacts') }}
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link bg-transparent border-0 text-white-50" href="{{ url('/emergency-toolkit') }}">
+                <i class="fas fa-toolbox me-2"></i>{{ __('dashboard.nav.emergency_toolkit') }}
+            </a>
+        </li>
+    </ul>
 
 @if(session('success'))
     <div class="alert alert-success bg-success bg-opacity-25 text-white border-success mb-4">
@@ -70,6 +90,7 @@
     </div>
     <div class="mt-3 d-flex justify-content-center">
         {{ $kontaks->links() }}
+    </div>
     </div>
 </div>
 @endsection

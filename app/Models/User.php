@@ -73,7 +73,7 @@ class User extends Authenticatable
     // ==========================================
     // RELASI KE TABEL LAIN
     // ==========================================
-    
+
     public function favorites()
     {
         return $this->hasMany(FavoriteModel::class, 'id_user', 'id_user');
@@ -121,10 +121,21 @@ class User extends Authenticatable
         return $this->belongsTo(GunungModel::class, 'gunung_id', 'id');
     }
 
+    // ✅ NEW: Relations for leaderboard scoring
+    public function waterSources()
+    {
+        return $this->hasMany(\App\Models\WaterSource::class, 'user_id', 'id_user');
+    }
+
+    public function trailReports()
+    {
+        return $this->hasMany(ReportModel::class, 'user_id', 'id_user');
+    }
+
     // ==========================================
     // COMPUTED ATTRIBUTES (Hitung otomatis)
     // ==========================================
-    
+
     /**
      * Hitung berapa gunung yang sudah didaki user (berdasarkan status completed di favorit)
      */

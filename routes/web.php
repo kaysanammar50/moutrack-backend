@@ -24,6 +24,7 @@ use App\Http\Controllers\ValidationHubController;
 use App\Http\Controllers\UserPortalController;
 use App\Http\Controllers\MapImportController;
 use App\Http\Controllers\HikerManifestController;
+use App\Http\Controllers\RekomendasiController;
 
 
 /*
@@ -44,8 +45,17 @@ Route::get('/community', [UserPortalController::class, 'community'])->name('user
 Route::get('/about', [UserPortalController::class, 'about'])->name('user-portal.about');
 Route::get('/download', [UserPortalController::class, 'download'])->name('user-portal.download');
 Route::get('/leaderboard', [UserPortalController::class, 'leaderboard'])->name('user-portal.leaderboard');
+
 Route::get('/trip-planner', [UserPortalController::class, 'tripPlanner'])->name('user-portal.planner');
-Route::post('/api/trip/generate', [UserPortalController::class, 'generateTripPlan'])->name('api.trip.generate');
+Route::post('/api/trip/generate', [UserPortalController::class, 'generateTripPlan'])
+    ->middleware('throttle:30,1')
+    ->name('api.trip.generate');
+
+Route::get('/rekomendasi', [RekomendasiController::class, 'index'])->name('rekomendasi.index');
+Route::get('/rekomendasi/{slug}', [RekomendasiController::class, 'showArticle'])->name('rekomendasi.article');
+Route::get('/gear-kategori/{slug}', [RekomendasiController::class, 'byCategory'])->name('rekomendasi.category');
+
+
 
 
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
@@ -61,10 +71,9 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware('auth')
     ->name('dashboard');
 
-// User home
-Route::get('/home', function () {
-    return view('home');  // pastikan file resources/views/home.blade.php ada
-})->middleware('auth');
+// Legacy web hiker routes → landing / download only
+Route::get('/home', fn () => redirect()->route('user-portal.index'));
+Route::get('/profile', fn () => redirect()->route('user-portal.download'));
 //gunungs
 
     Route::middleware(['auth', 'isStaff'])->group(function () {
@@ -84,6 +93,9 @@ Route::get('/home', function () {
         // DELETE - hapus data
         Route::delete('/gunung/delete/{id}', [GunungController::class, 'destroy']);
 
+        // 🛡️ QUICK ACTIONS (NEW)
+        Route::post('/gunung/toggle-status/{id}', [GunungController::class, 'toggleStatus'])->name('gunung.toggleStatus');
+
     Route::get('/jalur/create', [JalurController::class, 'create']);
         Route::post('/jalur/store', [JalurController::class, 'store']);
     Route::get('/jalur', [JalurController::class, 'index']);
@@ -99,6 +111,7 @@ Route::get('/home', function () {
         // Map & Checkpoint Management
         Route::get('/jalur/checkpoints/{id}', [MapImportController::class, 'manageCheckpoints']);
         Route::post('/jalur/checkpoints/{id}/store', [MapImportController::class, 'storeCheckpoint']);
+        Route::post('/jalur/checkpoints/update/{id}', [MapImportController::class, 'updateCheckpoint']);
         Route::delete('/jalur/checkpoints/delete/{id}', [MapImportController::class, 'destroyCheckpoint']);
 
 
@@ -156,32 +169,11 @@ Route::get('/home', function () {
         // DELETE - hapus data
         Route::delete('/kondisi/delete/{id}', [KondisiController::class, 'destroy']);
 
-
-        Route::middleware(['auth', 'isAdmin'])->group(function () {
-    // User Management Routes (Standardized Pattern)
-    // Menggunakan pola manual agar konsisten dengan Gunung/Kontak (ada /delete/ di URL)
-    Route::get('/users', [UserController::class, 'index'])->name('users.index');
-    Route::post('/users/update-role/{id}', [UserController::class, 'updateRole'])->name('users.updateRole');
-    Route::delete('/users/delete/{id}', [UserController::class, 'destroy'])->name('users.destroy');
-
-    // 🛡️ Demo endpoints — HANYA tersedia di environment local/testing
-    if (app()->environment('local', 'testing')) {
-        Route::post('/admin/demo/trigger-sos', [\App\Http\Controllers\DemoController::class, 'triggerSos'])->name('admin.demo.trigger-sos');
-        Route::post('/admin/demo/reset', [\App\Http\Controllers\DemoController::class, 'resetDemo'])->name('admin.demo.reset');
-    }
-});
-
-// SOS Monitoring Routes (Command Center) - Accessible by Staff (Admin, Officer, SAR)
-Route::middleware(['auth', 'isStaff'])->group(function () {
+    // SOS Monitoring Routes (Command Center) - Accessible by Staff
     Route::get('/sos-center', [SosController::class, 'index'])->name('sos.index');
     Route::put('/sos-center/{id}/update', [SosController::class, 'updateStatus'])->name('sos.updateStatus');
     Route::delete('/sos-center/{id}/delete', [SosController::class, 'destroy'])->name('sos.destroy');
-    
     // 🛡️ FIX: /sos-debug DIHAPUS — membocorkan server logs ke browser
-});
-
-// 🛡️ FIX: Semua route berikut DIPINDAHKAN ke dalam isStaff middleware group
-// Sebelumnya route-route ini berada DI LUAR middleware group = bisa diakses user biasa!
 
     // Photos Management
     Route::get('/photos', [PhotoController::class, 'index']);
@@ -220,6 +212,25 @@ Route::middleware(['auth', 'isStaff'])->group(function () {
     Route::post('/gear/update/{id}', [GearController::class, 'update']);
     Route::delete('/gear/delete/{id}', [GearController::class, 'destroy']);
 
+    // Admin TikTok & Affiliate Gear Management
+    Route::get('/admin/affiliate-gear', [\App\Http\Controllers\AdminGearController::class, 'index'])->name('admin-gear.index');
+    Route::get('/admin/affiliate-gear/create', [\App\Http\Controllers\AdminGearController::class, 'create'])->name('admin-gear.create');
+    Route::post('/admin/affiliate-gear/store', [\App\Http\Controllers\AdminGearController::class, 'store'])->name('admin-gear.store');
+    Route::get('/admin/affiliate-gear/{id}/edit', [\App\Http\Controllers\AdminGearController::class, 'edit'])->name('admin-gear.edit');
+    Route::put('/admin/affiliate-gear/{id}', [\App\Http\Controllers\AdminGearController::class, 'update'])->name('admin-gear.update');
+    Route::delete('/admin/affiliate-gear/{id}', [\App\Http\Controllers\AdminGearController::class, 'destroy'])->name('admin-gear.destroy');
+
+    // Admin SEO Articles Management
+    Route::get('/admin/affiliate-article', [\App\Http\Controllers\AdminArticleController::class, 'index'])->name('admin-article.index');
+    Route::get('/admin/affiliate-article/create', [\App\Http\Controllers\AdminArticleController::class, 'create'])->name('admin-article.create');
+    Route::post('/admin/affiliate-article/store', [\App\Http\Controllers\AdminArticleController::class, 'store'])->name('admin-article.store');
+    Route::get('/admin/affiliate-article/{id}/edit', [\App\Http\Controllers\AdminArticleController::class, 'edit'])->name('admin-article.edit');
+    Route::put('/admin/affiliate-article/{id}', [\App\Http\Controllers\AdminArticleController::class, 'update'])->name('admin-article.update');
+    Route::delete('/admin/affiliate-article/{id}', [\App\Http\Controllers\AdminArticleController::class, 'destroy'])->name('admin-article.destroy');
+
+
+
+
     // Gunung Gear Management
     Route::get('/gunung/{id}/gears', [GunungGearController::class, 'index']);
     Route::post('/gunung/{id}/gears', [GunungGearController::class, 'store']);
@@ -236,19 +247,28 @@ Route::middleware(['auth', 'isStaff'])->group(function () {
     Route::post('/manifest', [HikerManifestController::class, 'store'])->name('manifest.store');
     Route::post('/manifest/{id}/check-in', [HikerManifestController::class, 'checkIn'])->name('manifest.checkin');
     Route::post('/manifest/{id}/check-out', [HikerManifestController::class, 'checkOut'])->name('manifest.checkout');
+    Route::post('/manifest/{id}/verify-gear', [HikerManifestController::class, 'verifyGear'])->name('manifest.verify_gear');
     Route::delete('/manifest/{id}', [HikerManifestController::class, 'destroy'])->name('manifest.destroy');
 
     // Legacy Redirects
     Route::get("/reports", function() { return redirect()->route('validation.index', ['tab' => 'trail']); });
+    Route::get("/report", function() { return redirect()->route('validation.index', ['tab' => 'trail']); });
     Route::get("/water-sources", function() { return redirect()->route('validation.index', ['tab' => 'water']); });
 
     // Signal Monitoring
     Route::get("/monitoring/signal", [SignalMonitoringController::class, "index"])->name('monitoring.signal');
     Route::get("/monitoring/signal-data", [SignalMonitoringController::class, "getData"]);
     Route::get("/monitoring/sos-data", [SignalMonitoringController::class, "getSosData"]);
+    Route::get("/monitoring/heartbeat", [SignalMonitoringController::class, "getUnifiedHeartbeat"])->name('monitoring.heartbeat');
     Route::get("/monitoring/signal/trajectory/{userId}", [SignalMonitoringController::class, "getTrajectory"]);
     Route::post("/monitoring/signal/reset", [SignalMonitoringController::class, "reset"])->name('monitoring.signal.reset');
     Route::post("/monitoring/duty-log", [SignalMonitoringController::class, "storeDutyLog"])->name('monitoring.duty-log.store');
+    Route::get("/monitoring/duty-log-data", [SignalMonitoringController::class, "getDutyLogs"])->name('monitoring.duty-log.data');
+
+    // Adventure Hub dinonaktifkan sementara — arahkan ke monitoring sinyal.
+    Route::get("/monitoring/adventure-hub", function () {
+        return redirect()->route('monitoring.signal');
+    })->name('monitoring.adventure_hub');
 
     // Dashboard Analytics Routes
     Route::get('/dashboard/live-monitoring', function () {
@@ -256,17 +276,34 @@ Route::middleware(['auth', 'isStaff'])->group(function () {
     })->name('dashboard.live-monitoring');
     
     Route::get('/dashboard/analytics', [DashboardController::class, 'analytics'])->name('dashboard.analytics');
+    Route::get('/dashboard/analytics/export', [DashboardController::class, 'exportAnalytics'])->name('dashboard.analytics.export');
 
     Route::get('/api/analytics/heatmap', [DashboardController::class, 'signalHeatmap'])->name('api.analytics.heatmap');
     Route::get('/api/analytics/incidents', [DashboardController::class, 'incidentAnalytics'])->name('api.analytics.incidents');
     Route::get('/api/analytics/live-hikers', [DashboardController::class, 'liveHikerStatus'])->name('api.analytics.live');
+    Route::get('/api/analytics/global-sos', [DashboardController::class, 'globalSosCheck'])->name('api.analytics.global_sos');
     Route::get('/api/monitoring/risks', [SignalMonitoringController::class, 'getRiskData'])->name('api.monitoring.risks');
+    Route::get('/api/monitoring/trails', [SignalMonitoringController::class, 'getTrails'])->name('api.monitoring.trails');
     // 🛡️ Demo endpoint — HANYA tersedia di environment local/testing
     if (app()->environment('local', 'testing')) {
         Route::post('/api/demo/trigger-emergency', [DashboardController::class, 'triggerDemoEmergency'])->name('api.demo.emergency');
     }
 
     });
+
+Route::middleware(['auth', 'isAdmin'])->group(function () {
+    // User Management Routes (Standardized Pattern)
+    Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::post('/users/update-role/{id}', [UserController::class, 'updateRole'])->name('users.updateRole');
+    Route::delete('/users/delete/{id}', [UserController::class, 'destroy'])->name('users.destroy');
+
+    // 🛡️ Demo endpoints — HANYA tersedia di environment local/testing
+    if (app()->environment('local', 'testing')) {
+        Route::post('/admin/demo/trigger-sos', [\App\Http\Controllers\DemoController::class, 'triggerSos'])->name('admin.demo.trigger-sos');
+        Route::post('/admin/demo/reset', [\App\Http\Controllers\DemoController::class, 'resetDemo'])->name('admin.demo.reset');
+    }
+});
+
 // Language Switcher (accessible while authenticated)
 Route::middleware(['auth'])->get('/lang/{locale}', function ($locale) {
     if (in_array($locale, ['id', 'en'])) {

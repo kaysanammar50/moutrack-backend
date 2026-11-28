@@ -11,6 +11,7 @@ class WeatherService
 {
     /**
      * Get real-time weather for a specific mountain
+     * Priority: Open-Meteo (lat/lng akurat) -> BMKG (hanya jika bmkg_id terisi) -> Estimate
      */
     public function getWeatherForMountain($mountainId)
     {
@@ -18,49 +19,99 @@ class WeatherService
             $gunung = GunungModel::find($mountainId);
             if (!$gunung) return null;
 
-            $bmkgAreaId = $gunung->bmkg_id ?? '501233'; // Default fallback
-            
-            $cacheKey = 'bmkg_weather_json_' . $bmkgAreaId;
-            $bmkgJson = Cache::remember($cacheKey, 3600, function () use ($bmkgAreaId) {
-                $response = Http::timeout(10)->get("https://ibnux.github.io/BMKG-importer/cuaca/{$bmkgAreaId}.json");
-                return ($response->successful() && is_array($response->json())) ? $response->json() : null;
-            });
+            // PRIMARY: Open-Meteo — selalu akurat karena pakai lat/lng gunung
+            $openMeteo = $this->fetchOpenMeteo($gunung->latitude, $gunung->longitude);
+            if ($openMeteo) {
+                return $openMeteo;
+            }
 
-            if (!$bmkgJson) return $this->getFallbackWeather($gunung);
-
-            // Find closest forecast
-            $currentWeatherInfo = null;
-            $currentTime = time();
-            $closestTimeDiff = PHP_INT_MAX;
-
-            foreach ($bmkgJson as $forecast) {
-                $forecastTime = strtotime($forecast['jamCuaca']);
-                $diff = abs($currentTime - $forecastTime);
-                if ($diff < $closestTimeDiff) {
-                    $closestTimeDiff = $diff;
-                    $currentWeatherInfo = $forecast;
+            // FALLBACK: BMKG ibnux — hanya jika gunung punya bmkg_id terisi
+            if (!empty($gunung->bmkg_id)) {
+                $bmkg = $this->fetchBmkg($gunung->bmkg_id);
+                if ($bmkg) {
+                    return $bmkg;
                 }
             }
 
-            if (!$currentWeatherInfo) return $this->getFallbackWeather($gunung);
-
-            $code = (int) $currentWeatherInfo['kodeCuaca'];
-            $temp = (float) $currentWeatherInfo['tempC'];
-            $mapped = $this->mapBmkgCode($code);
-
+            // ULTIMATE FALLBACK: Estimate
             return [
-                'temp' => $temp,
-                'status' => $mapped['label'],
-                'severity' => $this->calculateSeverity($code, 10), // Assuming default wind 10 for severity
-                'is_warning' => in_array($code, [95, 97]),
-                'icon' => $mapped['icon'],
-                'source' => 'BMKG'
+                'temp' => 20,
+                'status' => 'Optimal',
+                'severity' => 20,
+                'is_warning' => false,
+                'icon' => 'sunny',
+                'source' => 'Estimate'
             ];
 
         } catch (\Exception $e) {
             Log::error("WeatherService Error: " . $e->getMessage());
             return $this->getFallbackWeather($gunung ?? null);
         }
+    }
+
+    private function fetchOpenMeteo($lat, $lon)
+    {
+        if (!$lat || !$lon) return null;
+        try {
+            $response = Http::timeout(8)->get("https://api.open-meteo.com/v1/forecast", [
+                'latitude' => $lat,
+                'longitude' => $lon,
+                'current_weather' => true
+            ]);
+            if ($response->successful()) {
+                $weather = $response->json()['current_weather'] ?? null;
+                if (!$weather) return null;
+                $code = $weather['weathercode'] ?? 0;
+                return [
+                    'temp' => $weather['temperature'],
+                    'status' => $this->wmoLabel($code),
+                    'severity' => ($code >= 80) ? 80 : 20,
+                    'is_warning' => ($code >= 80),
+                    'icon' => $this->wmoIcon($code),
+                    'source' => 'Open-Meteo'
+                ];
+            }
+        } catch (\Exception $e) {
+            Log::warning("Open-Meteo fetch failed: " . $e->getMessage());
+        }
+        return null;
+    }
+
+    private function fetchBmkg($bmkgAreaId)
+    {
+        try {
+            $cacheKey = 'bmkg_weather_json_' . $bmkgAreaId;
+            $bmkgJson = Cache::remember($cacheKey, 3600, function () use ($bmkgAreaId) {
+                $response = Http::timeout(10)->get("https://ibnux.github.io/BMKG-importer/cuaca/{$bmkgAreaId}.json");
+                return ($response->successful() && is_array($response->json())) ? $response->json() : null;
+            });
+            if (!$bmkgJson) return null;
+
+            $currentTime = time();
+            $closest = null;
+            $closestDiff = PHP_INT_MAX;
+            foreach ($bmkgJson as $f) {
+                $t = strtotime($f['jamCuaca'] ?? '');
+                if (!$t) continue;
+                $d = abs($currentTime - $t);
+                if ($d < $closestDiff) { $closestDiff = $d; $closest = $f; }
+            }
+            if (!$closest) return null;
+
+            $code = (int) ($closest['kodeCuaca'] ?? 0);
+            $mapped = $this->mapBmkgCode($code);
+            return [
+                'temp' => (float) ($closest['tempC'] ?? 20),
+                'status' => $mapped['label'],
+                'severity' => $this->calculateSeverity($code, 10),
+                'is_warning' => in_array($code, [95, 97]),
+                'icon' => $mapped['icon'],
+                'source' => 'BMKG'
+            ];
+        } catch (\Exception $e) {
+            Log::warning("BMKG fetch failed: " . $e->getMessage());
+        }
+        return null;
     }
 
     /**
@@ -102,30 +153,6 @@ class WeatherService
 
     private function getFallbackWeather($gunung)
     {
-        // Try Open-Meteo fallback
-        try {
-            $lat = $gunung->latitude ?? -6.1751;
-            $lon = $gunung->longitude ?? 106.8272;
-
-            $response = Http::get("https://api.open-meteo.com/v1/forecast", [
-                'latitude' => $lat,
-                'longitude' => $lon,
-                'current_weather' => true
-            ]);
-
-            if ($response->successful()) {
-                $weather = $response->json()['current_weather'];
-                return [
-                    'temp' => $weather['temperature'],
-                    'status' => 'Data Satelit',
-                    'severity' => ($weather['weathercode'] >= 80) ? 80 : 20,
-                    'is_warning' => ($weather['weathercode'] >= 80),
-                    'icon' => 'cloudy',
-                    'source' => 'Satellite Fallback'
-                ];
-            }
-        } catch (\Exception $e) {}
-        
         return [
             'temp' => 20,
             'status' => 'Optimal',
@@ -152,5 +179,35 @@ class WeatherService
             case 97: return ['label' => 'Badai Petir', 'icon' => 'thunderstorm'];
             default: return ['label' => 'Berawan', 'icon' => 'cloudy'];
         }
+    }
+
+    private function wmoLabel($code): string
+    {
+        return match ((int) $code) {
+            0 => 'Cerah',
+            1, 2, 3 => 'Berawan',
+            45, 48 => 'Kabut',
+            51, 53, 55 => 'Gerimis',
+            61, 63, 65 => 'Hujan',
+            71, 73, 75 => 'Salju',
+            80, 81, 82 => 'Hujan Lebat',
+            95, 96, 99 => 'Badai Guntur',
+            default => 'Bervariasi',
+        };
+    }
+
+    private function wmoIcon($code): string
+    {
+        return match ((int) $code) {
+            0 => 'sunny',
+            1, 2, 3 => 'cloudy',
+            45, 48 => 'fog',
+            51, 53, 55 => 'drizzle',
+            61, 63, 65 => 'rain',
+            71, 73, 75 => 'snow',
+            80, 81, 82 => 'heavy_rain',
+            95, 96, 99 => 'thunderstorm',
+            default => 'unknown',
+        };
     }
 }

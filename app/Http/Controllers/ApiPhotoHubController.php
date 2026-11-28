@@ -19,8 +19,9 @@ class ApiPhotoHubController extends Controller
     {
         $photos = PhotoModel::with(['user', 'gunung', 'likes', 'comments'])
             ->withCount(['likes', 'comments'])
+            ->where('status', 'approved') // 🛡️ FIX KRITIS: Hanya tampilkan foto yang sudah disetujui admin
             ->orderBy('created_at', 'desc')
-            ->paginate(20); // 🛡️ FIX: 100 terlalu banyak, turunkan ke 20
+            ->paginate(20);
 
         // --- PRE-CALCULATE RANKS FOR USERS IN FEED (Performance Optimization) ---
         // Get unique user IDs from current page
@@ -93,7 +94,7 @@ class ApiPhotoHubController extends Controller
     {
         $request->validate([
             'gunung_id' => 'required|exists:gunungs,id', // FIX: Table name is gunungs
-            'foto' => 'required|image|max:5120', // Max 5MB
+            'foto' => 'required|image|mimes:jpeg,png,jpg,gif,webp,svg|max:5120', // Max 5MB
             'caption' => 'nullable|string|max:500'
         ]);
 
@@ -109,13 +110,15 @@ class ApiPhotoHubController extends Controller
                 'gunung_id' => $request->gunung_id,
                 'photo_path' => $path, // photos/filename.jpg
                 'caption' => $request->caption,
+                'status' => 'pending', // 🛡️ FIX KRITIS: Foto baru harus menunggu persetujuan admin
                 'created_at' => Carbon::now(),
                 'updated_at' => Carbon::now()
             ]);
 
             return response()->json([
                 'success' => true,
-                'message' => 'Foto berhasil diunggah ke komunitas!',
+                'message' => 'Foto berhasil dikirim! Menunggu persetujuan admin sebelum tampil di komunitas.',
+                'pending' => true, // Flag untuk Android agar tampilkan notifikasi "pending review"
                 'data' => $photo->load(['user', 'gunung'])
             ], 201);
         }

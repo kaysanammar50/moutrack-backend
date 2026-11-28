@@ -17,7 +17,7 @@ class RouteServiceProvider extends ServiceProvider
      *
      * @var string
      */
-    public const HOME = '/home';
+    public const HOME = '/dashboard';
 
     /**
      * The controller namespace for the application.
@@ -57,7 +57,7 @@ class RouteServiceProvider extends ServiceProvider
     protected function configureRateLimiting()
     {
         RateLimiter::for('api', function (Request $request) {
-            return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
+            return Limit::perMinute(300)->by(optional($request->user())->id ?: $request->ip());
         });
 
         // 🛡️ Rate limit khusus untuk login (anti brute force)
@@ -67,7 +67,16 @@ class RouteServiceProvider extends ServiceProvider
 
         // 🛡️ Rate limit khusus untuk SOS (extra safety)
         RateLimiter::for('sos', function (Request $request) {
-            return Limit::perMinute(3)->by(optional($request->user())->id ?: $request->ip());
+            return Limit::perMinute(10)->by(optional($request->user())->id ?: $request->ip());
+        });
+
+        // 🛡️ Rate limit khusus untuk telemetry signals (real-time tracking)
+        // Default Android kirim sekitar tiap 5 detik (12/min). Patrol bisa lebih sering.
+        // Kita kasih headroom supaya stabil, tapi tetap menahan spam/misconfig.
+        RateLimiter::for('signals', function (Request $request) {
+            $userId = optional($request->user())->id_user ?? optional($request->user())->id;
+            $key = $userId ? "u:{$userId}" : "ip:" . $request->ip();
+            return Limit::perMinute(300)->by($key); // Meningkatkan dari 120 ke 300
         });
     }
 }

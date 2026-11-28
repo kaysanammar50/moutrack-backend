@@ -1,6 +1,6 @@
 @extends('layouts.user-portal')
 
-@section('title', 'Hiking Community - Mountrack')
+@section('title', 'Komunitas Pendaki - Mountrack')
 
 @section('content')
 <!-- Page Header -->
@@ -10,20 +10,20 @@
             <div class="col-md-8">
                 <h1 class="display-4 fw-bold text-white mb-3">
                     <i class="fas fa-users me-2"></i>
-                    Hiking Community
+                    Komunitas Pendaki
                 </h1>
                 <p class="lead text-white-50">
-                    {{ number_format($totalPhotos) }}+ photos shared by hikers across Indonesia
+                    {{ number_format($totalPhotos) }}+ foto dibagikan pendaki di seluruh Indonesia
                 </p>
             </div>
             <div class="col-md-4 text-end" data-aos="fade-left">
                 <!-- Upload Photo CTA (Locked) -->
                 <button class="btn btn-outline-light btn-lg" disabled>
                     <i class="fas fa-lock me-2"></i>
-                    Upload Photo
+                    Unggah Foto
                 </button>
                 <p class="small text-white-50 mt-2">
-                    Available in app only
+                    Hanya di aplikasi
                 </p>
             </div>
         </div>
@@ -36,11 +36,11 @@
         <div class="d-flex justify-content-between align-items-center">
             <div>
                 <i class="fas fa-info-circle me-2"></i>
-                <strong>Preview Mode:</strong> View-only access. Download app to upload, like, and comment!
+                <strong>Mode Pratinjau:</strong> Hanya lihat. Unduh aplikasi untuk unggah, suka, dan komentar!
             </div>
             <a href="{{ route('user-portal.download') }}" class="btn btn-dark btn-sm">
                 <i class="fab fa-google-play me-1"></i>
-                Get Full Access
+                Akses Penuh di App
             </a>
         </div>
     </div>
@@ -49,6 +49,23 @@
 <!-- Photo Gallery (Read-Only) -->
 <section class="py-5" style="background-color: var(--bg-midnight);">
     <div class="container">
+        <form method="get" action="{{ route('user-portal.community') }}" class="row g-3 mb-4 align-items-end">
+            <div class="col-md-8">
+                <label class="form-label text-white-50 small">Filter menurut gunung</label>
+                <select name="gunung_id" class="form-select bg-dark text-white border-secondary" onchange="this.form.submit()">
+                    <option value="">Semua gunung</option>
+                    @foreach($mountains as $m)
+                    <option value="{{ $m->id }}" {{ (string)$gunungId === (string)$m->id ? 'selected' : '' }}>{{ $m->nama_gunung }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-4">
+                @if($gunungId)
+                <a href="{{ route('user-portal.community') }}" class="btn btn-outline-light w-100">Reset Filter</a>
+                @endif
+            </div>
+        </form>
+
         @if($photos->count() > 0)
         <div class="row g-4">
             @foreach($photos as $photo)
@@ -64,8 +81,8 @@
                     <div class="community-info p-3">
                         <!-- User Info -->
                         <div class="d-flex align-items-center mb-2">
-                            @if($photo->user?->profile_photo)
-                            <img src="{{ asset('storage/' . $photo->user->profile_photo) }}" 
+                            @if($photo->user?->avatar_url)
+                            <img src="{{ $photo->user->avatar_url }}" 
                                  class="rounded-circle me-2" 
                                  width="32" height="32"
                                  alt="{{ $photo->user->name }}">
@@ -142,7 +159,7 @@
     <div class="container position-relative z-1">
         <div class="row align-items-center">
             <div class="col-lg-8">
-                <h3 class="fw-bold mb-2">Want to Join the Community?</h3>
+                <h3 class="fw-bold mb-2">Ingin Bergabung dengan Komunitas?</h3>
                 <p class="text-muted mb-0">
                     Upload your hiking photos, connect with fellow hikers, and share your adventures!
                 </p>

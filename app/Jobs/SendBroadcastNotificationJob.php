@@ -12,7 +12,7 @@ use Kreait\Firebase\Factory;
 use Kreait\Firebase\Messaging\CloudMessage;
 use Kreait\Firebase\Messaging\Notification;
 
-class SendBroadcastNotificationJob implements ShouldQueue
+class SendBroadcastNotificationJob
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 

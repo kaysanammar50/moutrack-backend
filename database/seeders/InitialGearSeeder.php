@@ -71,10 +71,12 @@ class InitialGearSeeder extends Seeder
                     $tripType = 'camp';
                 }
 
-                if (in_array($gear->nama_gear, ['Air Minum', 'Logistik Makanan'])) {
+                $isLogistik = \Illuminate\Support\Str::contains(strtolower($gear->nama_gear), ['air', 'makanan', 'mie', 'logistik', 'beras', 'telur']);
+
+                if ($isLogistik) {
                     $isPerDay = true;
-                    $minQty = ($gear->nama_gear == 'Air Minum') ? 2 : 1;
-                    $unit = ($gear->nama_gear == 'Air Minum') ? 'Liter' : 'Paket';
+                    $minQty = (\Illuminate\Support\Str::contains(strtolower($gear->nama_gear), 'air')) ? 2 : 1;
+                    $unit = (\Illuminate\Support\Str::contains(strtolower($gear->nama_gear), 'air')) ? 'Liter' : 'Paket';
                 }
 
                 $bromo->gears()->syncWithoutDetaching([
@@ -84,7 +86,7 @@ class InitialGearSeeder extends Seeder
                         'min_quantity' => $minQty,
                         'unit' => $unit,
                         'is_per_day' => $isPerDay,
-                        'catatan_khusus' => 'Pastikan dalam kondisi baik.',
+                        'catatan_khusus' => 'Pastikan dalam kondisi baik dan cukup untuk durasi pendakian.',
                     ]
                 ]);
             }

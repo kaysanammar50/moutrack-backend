@@ -233,4 +233,11 @@ return [
 
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Play Store URL (User Portal CTAs)
+    |--------------------------------------------------------------------------
+    */
+    'play_store_url' => env('PLAY_STORE_URL', 'https://play.google.com/store/apps/details?id=com.mountrack'),
+
 ];

@@ -2,7 +2,6 @@
 
 @section('title', $gunung->nama_gunung . ' - Mountrack')
 
-@section('content')
 @section('styles')
 <style>
     /* Immersive Hero */
@@ -148,15 +147,15 @@
                 <!-- Glass Action Bar -->
                 <div class="glass-panel p-3 d-inline-flex gap-3 align-items-center">
                     <div class="d-flex align-items-center gap-2 px-3 border-end border-light border-opacity-25">
-                        <h4 class="mb-0 text-white fw-bold">{{ $gunung->rating ?? 4.5 }}</h4>
+                        <h4 class="mb-0 text-white fw-bold">{{ number_format($averageRating, 1) }}</h4>
                         <div class="text-white-50 small text-uppercase">
-                             <div class="d-block lh-1">Avg</div>
                              <div class="d-block lh-1">Rating</div>
+                             <div class="d-block lh-1">Rata-rata</div>
                         </div>
                     </div>
                     <div class="px-2">
                         <span class="badge {{ $gunung->status == 'buka' ? 'bg-success' : 'bg-danger' }} px-3 py-2 rounded-pill">
-                            {{ $gunung->status == 'buka' ? 'OPEN FOR HIKING' : 'CLOSED TEMPORARILY' }}
+                            {{ $gunung->status == 'buka' ? 'DIBUKA UNTUK PENDAKIAN' : 'DITUTUP SEMENTARA' }}
                         </span>
                     </div>
                 </div>
@@ -172,12 +171,11 @@
             <!-- Left Column: Content -->
             <div class="col-lg-8">
                 
-                <!-- Description -->
                 <div class="mb-5">
-                    <h4 class="text-white fw-bold mb-3 border-start border-4 border-success ps-3">About The Mountain</h4>
-                    <p class="text-gray-300 lead" style="color: #cbd5e1; line-height: 1.8;">
-                        {{ $gunung->deskripsi ?? "Explore the majestic beauty of " . $gunung->nama_gunung . ". A perfect destination for adventurers seeking challenge and serenity." }}
-                    </p>
+                    <h4 class="text-white fw-bold mb-3 border-start border-4 border-success ps-3">Tentang Gunung</h4>
+                    <div class="text-gray-300 lead" style="color: #cbd5e1; line-height: 1.8;">
+                        {!! $gunung->deskripsi ?? "<em>Jelajahi keindahan " . e($gunung->nama_gunung) . ". Destinasi sempurna bagi petualang.</em>" !!}
+                    </div>
                 </div>
 
                 <!-- Photos Gallery -->
@@ -218,7 +216,7 @@
 
                 <!-- Reviews -->
                 <div>
-                    <h4 class="text-white fw-bold mb-4 border-start border-4 border-info ps-3">Community Reviews</h4>
+                    <h4 class="text-white fw-bold mb-4 border-start border-4 border-info ps-3">Ulasan Komunitas</h4>
                     
                     @if($reviews->count() > 0)
                         @foreach($reviews as $review)
@@ -322,7 +320,8 @@
     <div class="container text-center">
         <h3 class="text-white fw-bold mb-4">Ready to start your journey?</h3>
         <a href="{{ route('user-portal.mountains') }}" class="btn btn-outline-light rounded-pill px-4">
-            <i class="fas fa-arrow-left me-2"></i> Back to Explore
+            <i class="fas fa-arrow-left me-2"></i> Kembali ke Daftar Gunung
         </a>
     </div>
 </section>
+@endsection

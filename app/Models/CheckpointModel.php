@@ -18,7 +18,11 @@ class CheckpointModel extends Model
         'longitude',
         'altitude',
         'type',
-        'description'
+        'urutan',
+        'estimasi_menit',
+        'jarak_meter',
+        'description',
+        'foto',
     ];
 
     public function jalur()

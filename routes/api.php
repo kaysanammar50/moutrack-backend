@@ -21,6 +21,10 @@ use App\Http\Controllers\ApiFavoriteController;
 use App\Http\Controllers\ApiWeatherController;
 use App\Http\Controllers\ApiPhotoHubController;
 use App\Http\Controllers\ApiNotificationController;
+use App\Http\Controllers\ApiManifestController;
+use App\Http\Controllers\ApiTripPlannerController;
+use App\Http\Controllers\ApiVolcanoController;
+use App\Http\Controllers\ApiAuditLogController;
 
 /*
 |--------------------------------------------------------------------------
@@ -39,16 +43,19 @@ use App\Http\Controllers\ApiNotificationController;
 // Authentication
 Route::post('/register', [ApiAuthController::class, 'register']);
 Route::post('/login', [ApiAuthController::class, 'login'])->middleware('throttle:login'); // 🛡️ Anti brute force
+Route::post('/auth/google', [ApiAuthController::class, 'googleLogin']);
 
 // Gunung - List & Detail
 Route::get('/gunungs', [ApiGunungController::class, 'index']);
-Route::get('/gunung/{id}/weather', [ApiWeatherController::class, 'show']); // ← TAMBAH INI
+Route::get('/volcano/status', [ApiVolcanoController::class, 'index']);
+Route::get('/gunung/{id}/volcano-status', [ApiVolcanoController::class, 'show']);
+Route::get('/gunung/{id}/weather', [ApiWeatherController::class, 'show']); 
+Route::get('/weather/by-location', [ApiWeatherController::class, 'byLocation']); // ← NEW: Universal Weather
 Route::get('/berita', [ApiBeritaController::class, 'index']); // List semua gunung
 Route::get('/gunung/search', [ApiGunungController::class, 'search']); // Search gunung
 Route::get('/gunung/filter', [ApiGunungController::class, 'filter']); // Filter by kesulitan
 Route::get('/gunung/{id}', [ApiGunungController::class, 'show']); // Detail gunung
-
-// Jalur
+Route::get('/gunung/{id}/realtime-condition', [ApiGunungController::class, 'realtimeCondition']); 
 Route::get('/gunung/{gunung_id}/jalur', [ApiJalurController::class, 'byGunung']); // Jalur per gunung
 Route::get('/jalur/{id}', [ApiJalurController::class, 'show']); // Detail jalur
 Route::get('/jalur/{id}/map-data', [ApiGunungController::class, 'mapData']); // New: Dynamic Map Data (GeoJSON + Checkpoints)
@@ -73,7 +80,13 @@ Route::get('/community/photo/{id}/comments', [ApiPhotoHubController::class, 'get
 Route::get('/gunung/{gunung_id}/gears', [ApiGunungController::class, 'gears']); 
 
 // Reviews (Public)
-Route::get('/gunung/{gunung_id}/reviews', [ApiReviewController::class, 'byGunung']); 
+Route::get('/gunung/{gunung_id}/reviews', [ApiReviewController::class, 'byGunung']);
+
+// Leaderboard (Public — selaras dengan web portal)
+Route::get('/leaderboard/elite', [ApiLeaderboardController::class, 'elite']);
+Route::get('/leaderboard/mountains/favorited', [ApiLeaderboardController::class, 'mostFavorited']);
+Route::get('/leaderboard/mountains/reviewed', [ApiLeaderboardController::class, 'mostReviewed']);
+Route::get('/leaderboard/mountains/top-rated', [ApiLeaderboardController::class, 'topRated']); 
 
 // Kontak Darurat (Public - for emergency access)
 Route::get('/kontak-darurat', [ApiKontakDaruratController::class, 'index']);
@@ -82,14 +95,12 @@ Route::get('/gunung/{gunung_id}/kontak-darurat', [ApiKontakDaruratController::cl
 // Emergency Guides (Public)
 Route::get('/emergency-guides', [ApiEmergencyController::class, 'index']);
 
-// Leaderboard (Public)
-Route::get('/leaderboard/favorites', [ApiLeaderboardController::class, 'mostFavorited']);
-Route::get('/leaderboard/reviews', [ApiLeaderboardController::class, 'mostReviewed']);
-Route::get('/leaderboard/top-rated', [ApiLeaderboardController::class, 'topRated']);
-Route::get('/leaderboard/elite', [ApiLeaderboardController::class, 'elite']);
 
 // Broadcasts & Notifications
 Route::get('/broadcasts', [ApiNotificationController::class, 'index']);
+
+// Trip Planner (NEW)
+Route::get('/trip-planner/generate', [ApiTripPlannerController::class, 'generate']);
 
 // ============================================
 // PROTECTED ROUTES (Harus login dulu)
@@ -106,9 +117,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/profile/summary', [ApiProfileController::class, 'summary']);
     Route::match(['put', 'post'], '/profile/update', [ApiProfileController::class, 'update']); // ← Support POST for file upload
     Route::get('/profile/climbing-history', [ApiProfileController::class, 'history']);
-    Route::get('/profile/achievements', [ApiProfileController::class, 'achievements']);
     Route::get('/profile/my-reviews', [ApiReviewController::class, 'myReviews']); // ← TAMBAH INI
     Route::get('/profile/my-photos', [ApiProfileController::class, 'myPhotos']); // ← TAMBAH INI
+    Route::get('/profile/achievements', [ApiProfileController::class, 'achievements']);
+    Route::get('/notifications/coordination', [ApiNotificationController::class, 'coordination']);
     Route::post('/broadcasts/{id}/read', [ApiNotificationController::class, 'markAsRead']);
 
     // Reviews (Perlu login untuk create/helpful/edit/delete)
@@ -127,7 +139,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Signal & Heatmap
     Route::get('/gunung/{gunung_id}/signals', [ApiSignalController::class, 'index']);
-    Route::post('/signals', [ApiSignalController::class, 'store']);
+    Route::post('/signals', [ApiSignalController::class, 'store'])->middleware('throttle:signals');
     Route::get('/user/{user_id}/last-seen', [ApiSignalController::class, 'lastSeen']);
 
     // Community Water Sources
@@ -148,6 +160,17 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Reports (Jalur)
     Route::post('/reports', [ApiReportController::class, 'store']);
+
+    // Hiker Manifest (Check-in/Check-out)
+    Route::post('/manifests', [ApiManifestController::class, 'store']);
+    Route::get('/manifests/active', [ApiManifestController::class, 'active']);
+    Route::post('/manifests/checkout', [ApiManifestController::class, 'checkOut']);
+
+    // ============================================
+    // FIELD SAFETY AUDIT & LOGGING
+    // ============================================
+    Route::post('/audit/sync', [ApiAuditLogController::class, 'sync']);
+    Route::get('/audit/logs', [ApiAuditLogController::class, 'index']); // For admin portal later
 
     // ============================================
     // COMMUNITY HUB (PHOTO SOCIAL)

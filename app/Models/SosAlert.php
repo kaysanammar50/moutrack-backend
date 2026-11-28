@@ -25,6 +25,9 @@ class SosAlert extends Model
         'battery_level',
         'network_type',
         'is_offline_queued',
+        'audio_note',
+        'priority_score',
+        'incident_type',
     ];
 
     protected $casts = [

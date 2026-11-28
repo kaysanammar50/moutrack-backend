@@ -1,6 +1,6 @@
 @extends('layouts.user-portal')
 
-@section('title', 'Mountrack - Your Smart Hiking Companion')
+@section('title', 'Mountrack - Teman Cerdas Pendakianmu')
 
 @section('content')
 <!-- Hero Section dengan CTA Utama -->
@@ -9,24 +9,24 @@
         <div class="row align-items-center min-vh-100">
             <div class="col-lg-6 text-white z-2">
                 <span class="badge badge-hero mb-3 px-3 py-2 rounded-pill fw-bold" data-aos="fade-down">
-                    <i class="fas fa-check-circle me-2"></i> #1 Hiking Safety App in Indonesia
+                    <i class="fas fa-check-circle me-2"></i> #1 Aplikasi Keselamatan Pendakian di Indonesia
                 </span>
                 <h1 class="display-3 fw-bold mb-4 font-heading" style="text-shadow: 0 0 20px rgba(0,0,0,0.5);" data-aos="fade-up" data-aos-delay="100">
-                    Never Hike Alone Again 🏔️
+                    Mendaki Lebih Berani, Pulang dengan Pasti 🏔️
                 </h1>
                 <p class="lead mb-4 text-white-50 fw-medium" data-aos="fade-up" data-aos-delay="200">
-                    AI-powered safety companion trusted by <strong>{{ number_format($stats['total_users']) }}+ hikers</strong>. 
-                    Track your adventure, stay safe with predictive alerts, and connect with the community.
+                    Sistem keselamatan pintar bertenaga AI dengan <strong>Mode Survival Offline</strong>. 
+                    Lacak petualanganmu tanpa internet, hemat baterai dengan teknologi <em>Stationary Detection</em>, dan tetap terhubung dengan tim SAR 24/7.
                 </p>
                 
                 <!-- CTA Utama: Download App -->
                 <div class="d-flex gap-3 mb-5 flex-wrap" data-aos="fade-up" data-aos-delay="300">
                     <a href="{{ route('user-portal.download') }}" class="btn btn-primary-hero btn-lg px-5 py-3 rounded-pill d-flex align-items-center gap-2">
                         <i class="fab fa-google-play fa-lg"></i>
-                        <span>Download App</span>
+                        <span>Unduh Aplikasi</span>
                     </a>
                     <a href="#features" class="btn btn-outline-glass btn-lg px-4 py-3 rounded-pill">
-                        Learn More
+                        Pelajari Lebih Lanjut
                     </a>
                 </div>
 
@@ -35,25 +35,25 @@
                     <div class="col-6 col-md-3">
                         <div class="stat-card">
                             <h3 class="fw-bold">{{ number_format($stats['total_users']) }}+</h3>
-                            <small>Active Hikers</small>
+                            <small>Pendaki Aktif</small>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="stat-card">
                             <h3 class="fw-bold">99%</h3>
-                            <small>Safety Rate</small>
+                            <small>Tingkat Keselamatan</small>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="stat-card">
                             <h3 class="fw-bold">{{ $stats['total_mountains'] }}+</h3>
-                            <small>Mountains</small>
+                            <small>Gunung</small>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="stat-card">
                             <h3 class="fw-bold">5000+</h3>
-                            <small>Successful Hikes</small>
+                            <small>Pendakian Sukses</small>
                         </div>
                     </div>
                 </div>
@@ -75,68 +75,8 @@
                         <!-- Screen Content (App UI Mockup) with scroll animation -->
                         <div class="phone-screen bg-white w-100 h-100 rounded-4 overflow-hidden position-relative text-start">
                             
-                            <!-- App Header -->
-                            <div class="app-header bg-success p-3 pt-5 text-white position-relative overflow-hidden">
-                                <!-- Animated pattern overlay -->
-                                <div class="position-absolute w-100 h-100 top-0 start-0" style="background: url('data:image/svg+xml,%3Csvg width=\'20\' height=\'20\' viewBox=\'0 0 20 20\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Ccircle cx=\'2\' cy=\'2\' r=\'1\' fill=\'white\' fill-opacity=\'0.1\'/%3E%3C/svg%3E'); animation: slide-pattern 20s linear infinite;"></div>
-                                
-                                <div class="position-relative">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <small><i class="fas fa-bars"></i></small>
-                                        <small class="fw-bold">Mountrack</small>
-                                        <div class="avatar-xs bg-white text-success rounded-circle d-flex align-items-center justify-content-center" style="width:24px;height:24px">K</div>
-                                    </div>
-                                    <div class="mt-3">
-                                        <h5 class="mb-0 fw-bold">Hello, Kaysan! 👋</h5>
-                                        <small class="opacity-75">Ready for adventure?</small>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- App Content -->
-                            <div class="p-3">
-                                <!-- Status Card with pulse animation -->
-                                <div class="card border-0 shadow-sm mb-3 bg-gradient-adventure text-white position-relative overflow-hidden" style="animation: pulse-glow 3s ease-in-out infinite;">
-                                    <div class="card-body p-3 position-relative">
-                                        <div class="d-flex justify-content-between">
-                                            <span><i class="fas fa-satellite-dish me-1 pulse-icon"></i> GPS Active</span>
-                                            <span><i class="fas fa-battery-full"></i> 98%</span>
-                                        </div>
-                                        <h4 class="mt-2 mb-0 fw-bold">Gunung Rinjani</h4>
-                                        <small>Tracking started 2h ago</small>
-                                    </div>
-                                </div>
-
-                                <!-- Menu Grid -->
-                                <div class="row g-2 mb-3">
-                                    <div class="col-6">
-                                        <div class="bg-light p-3 rounded-3 text-center hover-lift">
-                                            <i class="fas fa-map-marked-alt text-primary fa-lg mb-2"></i>
-                                            <div class="small fw-bold">Offline Maps</div>
-                                        </div>
-                                    </div>
-                                    <div class="col-6">
-                                        <div class="bg-light p-3 rounded-3 text-center hover-lift">
-                                            <i class="fas fa-cloud-sun text-warning fa-lg mb-2"></i>
-                                            <div class="small fw-bold">Weather</div>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <!-- SOS Button (Red Pulse) -->
-                                <div class="bg-danger text-white p-3 rounded-3 text-center mt-auto shadow-lg position-relative overflow-hidden">
-                                    <div class="position-absolute w-100 h-100 bg-white opacity-25 top-0 start-0" style="animation: pulse-red 2s infinite;"></div>
-                                    <h5 class="fw-bold mb-0 position-relative z-1"><i class="fas fa-exclamation-circle me-1"></i> SOS EMERGENCY</h5>
-                                </div>
-                                
-                                <!-- App Bottom Nav -->
-                                <div class="position-absolute bottom-0 start-0 w-100 bg-white border-top py-2 px-3 d-flex justify-content-between text-secondary">
-                                    <div class="text-success text-center"><i class="fas fa-home"></i></div>
-                                    <div class="text-center"><i class="fas fa-compass"></i></div>
-                                    <div class="text-center"><i class="fas fa-camera"></i></div>
-                                    <div class="text-center"><i class="fas fa-user"></i></div>
-                                </div>
-                            </div>
+                            <!-- Actual App Screenshot -->
+                            <img src="{{ asset('images/homescreen-mockup.png') }}" class="w-100 h-100 object-fit-cover" alt="Mountrack App Interface">
                         </div>
                     </div>
                 </div>
@@ -155,16 +95,16 @@
         </div>
 
         <div class="row g-4">
-            <!-- Feature 1: GPS Tracking -->
+            <!-- Feature 1: Offline Survival -->
             <div class="col-md-6 col-lg-3">
                 <div class="feature-card text-center p-4 h-100 d-flex flex-column">
                     <div class="icon-lg mb-4 text-primary bg-primary-subtle">
-                        <i class="fas fa-location-arrow"></i>
+                        <i class="fas fa-map-marked-alt"></i>
                     </div>
-                    <h5 class="fw-bold mb-3">Live GPS Tracking</h5>
-                    <p class="text-muted flex-grow-1">Real-time location tracking with offline maps. Family can monitor your journey from home.</p>
+                    <h5 class="fw-bold mb-3">Offline Survival Mode</h5>
+                    <p class="text-muted flex-grow-1">Peta vektor offline dan tracking database lokal. Track perjalanan Anda tidak akan hilang meski HP mati atau tanpa sinyal.</p>
                     <div class="mt-3 pt-3 border-top border-light">
-                        <small class="text-primary fw-bold"><i class="fas fa-mobile-alt me-1"></i>App Only</small>
+                        <small class="text-primary fw-bold"><i class="fas fa-shield-alt me-1"></i>Data Secured Offline</small>
                     </div>
                 </div>
             </div>
@@ -173,40 +113,40 @@
             <div class="col-md-6 col-lg-3">
                 <div class="feature-card text-center p-4 h-100 d-flex flex-column">
                     <div class="icon-lg mb-4 text-danger bg-danger-subtle">
-                        <i class="fas fa-exclamation-triangle"></i>
+                        <i class="fas fa-bolt"></i>
                     </div>
-                    <h5 class="fw-bold mb-3">SOS Emergency</h5>
-                    <p class="text-muted flex-grow-1">One-tap emergency alert to SAR team with your exact GPS coordinates and health status.</p>
+                    <h5 class="fw-bold mb-3">Priority SOS Signal</h5>
+                    <p class="text-muted flex-grow-1">Sinyal darurat satu sentuhan yang diprioritaskan. Mengirim koordinat presisi ke Command Center SAR secara instan.</p>
                     <div class="mt-3 pt-3 border-top border-light">
-                        <small class="text-danger fw-bold"><i class="fas fa-mobile-alt me-1"></i>App Only</small>
+                        <small class="text-danger fw-bold"><i class="fas fa-satellite me-1"></i>Real-time Alert</small>
                     </div>
                 </div>
             </div>
 
-            <!-- Feature 3: AI Safety Alerts -->
+            <!-- Feature 3: Battery Guard AI -->
             <div class="col-md-6 col-lg-3">
                 <div class="feature-card text-center p-4 h-100 d-flex flex-column">
                     <div class="icon-lg mb-4 text-success bg-success-subtle">
-                        <i class="fas fa-brain"></i>
+                        <i class="fas fa-battery-three-quarters"></i>
                     </div>
-                    <h5 class="fw-bold mb-3">AI Safety Alerts</h5>
-                    <p class="text-muted flex-grow-1">Predictive risk analysis warnings for fatigue, altitude sickness, and extreme weather.</p>
+                    <h5 class="fw-bold mb-3">Battery Guard AI</h5>
+                    <p class="text-muted flex-grow-1">Teknologi <em>Stationary Detection</em> yang menghemat baterai saat Anda diam. Bertahan lebih lama di medan ekstrim.</p>
                     <div class="mt-3 pt-3 border-top border-light">
-                        <small class="text-success fw-bold"><i class="fas fa-mobile-alt me-1"></i>App Only</small>
+                        <small class="text-success fw-bold"><i class="fas fa-leaf me-1"></i>Ultra Power Saving</small>
                     </div>
                 </div>
             </div>
 
-            <!-- Feature 4: Community -->
+            <!-- Feature 4: Command Center -->
             <div class="col-md-6 col-lg-3">
                 <div class="feature-card text-center p-4 h-100 d-flex flex-column">
                     <div class="icon-lg mb-4 text-warning bg-warning-subtle">
-                        <i class="fas fa-users"></i>
+                        <i class="fas fa-tower-broadcast"></i>
                     </div>
-                    <h5 class="fw-bold mb-3">Hiking Community</h5>
-                    <p class="text-muted flex-grow-1">Connect with {{ number_format($stats['total_users']) }}+ hikers. Share photos, tips, and experiences.</p>
+                    <h5 class="fw-bold mb-3">Live Monitoring</h5>
+                    <p class="text-muted flex-grow-1">Pantau pendaki secara real-time dari Web Admin. Visualisasi akurasi GPS dan status baterai pendaki di lapangan.</p>
                     <div class="mt-3 pt-3 border-top border-light">
-                        <small class="text-secondary fw-bold"><i class="fas fa-desktop me-1"></i>Preview on Web</small>
+                        <small class="text-secondary fw-bold"><i class="fas fa-desktop me-1"></i>Integrated System</small>
                     </div>
                 </div>
             </div>
@@ -218,6 +158,106 @@
                 <i class="fab fa-google-play me-2"></i>
                 Get Started - Download App
             </a>
+        </div>
+    </div>
+</section>
+
+<!-- Live Mountain Safety Monitor & Activity Feed -->
+<section class="py-5 bg-gradient-midnight position-relative overflow-hidden" style="border-top: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); background: linear-gradient(180deg, var(--bg-midnight-dark) 0%, var(--bg-midnight) 100%);">
+    <div class="container py-4">
+        <div class="row align-items-center mb-5" data-aos="fade-up">
+            <div class="col-lg-6">
+                <span class="text-success fw-bold text-uppercase letter-spacing-1 d-flex align-items-center gap-2">
+                    <span class="live-pulse bg-success"></span>Live Command Center
+                </span>
+                <h2 class="display-6 fw-bold font-heading text-white mt-2">Sistem Monitoring Keselamatan Real-time</h2>
+                <p class="text-white-50 lead">Pantau status pendakian secara langsung. Data dikirimkan secara langsung dari pos penjagaan dan Fused Location Service aplikasi pendaki.</p>
+            </div>
+            <div class="col-lg-6 text-lg-end">
+                <span class="badge bg-success-subtle text-success border border-success p-2 rounded-3">
+                    <i class="fas fa-shield-halved me-2"></i>Status SAR Indonesia: SIAGA 24/7
+                </span>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Left Side: Live Activity Logs -->
+            <div class="col-lg-5" data-aos="fade-right">
+                <div class="glass-monitor-card p-4 h-100">
+                    <h5 class="text-white fw-bold mb-4 d-flex align-items-center gap-2">
+                        <i class="fas fa-rss text-danger animate-pulse"></i> Log Sinyal Pendaki Terbaru
+                    </h5>
+                    <div class="monitor-feed" style="max-height: 380px; overflow-y: auto;">
+                        @forelse($liveFeed as $index => $feed)
+                            @php
+                                // Assign colors dynamically based on index for aesthetic variety
+                                $colors = [
+                                    ['bg' => 'bg-success-subtle', 'text' => 'text-success', 'icon' => 'fa-check-circle'],
+                                    ['bg' => 'bg-primary-subtle', 'text' => 'text-primary', 'icon' => 'fa-location-arrow'],
+                                    ['bg' => 'bg-warning-subtle', 'text' => 'text-warning', 'icon' => 'fa-cloud-sun'],
+                                    ['bg' => 'bg-info-subtle', 'text' => 'text-info', 'icon' => 'fa-shield-alt']
+                                ];
+                                $c = $colors[$index % 4];
+                            @endphp
+                            <div class="feed-item mb-3 pb-3 border-bottom border-light border-opacity-10 d-flex gap-3">
+                                <div class="feed-icon {{ $c['bg'] }} {{ $c['text'] }}"><i class="fas {{ $c['icon'] }}"></i></div>
+                                <div>
+                                    <div class="text-white small fw-bold">{{ $feed['title'] }} - {{ $feed['gunung'] }}</div>
+                                    <div class="text-white-50 extra-small">{{ $feed['body'] }}</div>
+                                    <span class="badge bg-secondary extra-small text-white-50 mt-1">{{ $feed['time'] }}</span>
+                                </div>
+                            </div>
+                        @empty
+                            <div class="text-center text-white-50 my-4">
+                                <i class="fas fa-satellite fa-2x mb-2 opacity-50"></i>
+                                <div class="small">Menunggu transmisi data terbaru...</div>
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Popular Mountain Safety Status Grid -->
+            <div class="col-lg-7" data-aos="fade-left">
+                <div class="glass-monitor-card p-4 h-100">
+                    <h5 class="text-white fw-bold mb-4 d-flex align-items-center gap-2">
+                        <i class="fas fa-mountain-sun text-success"></i> Status Jalur & Pendaki Aktif
+                    </h5>
+                    <div class="row g-3">
+                        @foreach($featuredMountains->take(4) as $mountain)
+                        <div class="col-md-6">
+                            <div class="safety-status-item p-3 rounded-4 bg-dark bg-opacity-40 border border-light border-opacity-10">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="text-white fw-bold mb-0 text-truncate" style="max-width: 140px;">{{ $mountain->nama_gunung }}</h6>
+                                    <span class="badge {{ $mountain->active_hikers_count > 0 ? 'bg-success' : 'bg-secondary' }} rounded-pill extra-small">
+                                        {{ $mountain->active_hikers_count }} Pendaki Aktif
+                                    </span>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <span class="extra-small text-white-50"><i class="fas fa-cloud-sun me-1 text-warning"></i> BMKG: Sunny</span>
+                                    <span class="extra-small fw-bold d-flex align-items-center gap-1 {{ $mountain->status !== 'closed' ? 'text-success' : 'text-danger' }}">
+                                        <span class="status-dot {{ $mountain->status !== 'closed' ? 'bg-success' : 'bg-danger' }}"></span>
+                                        {{ $mountain->status !== 'closed' ? 'BUKA' : 'TUTUP' }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        @endforeach
+                    </div>
+
+                    <!-- Live Ticker Banner -->
+                    <div class="mt-4 p-3 rounded-4 bg-success bg-opacity-10 border border-success border-opacity-25 d-flex align-items-center gap-3">
+                        <div class="live-pulse bg-success"></div>
+                        <marquee class="extra-small text-success-emphasis fw-medium" scrollamount="4">
+                            Pemberitahuan Terkini: 
+                            @foreach($featuredMountains->take(3) as $mountain)
+                                Status {{ $mountain->nama_gunung }} terpantau {{ $mountain->status === 'closed' ? 'DITUTUP' : 'AMAN & DIBUKA' }} ({{ $mountain->active_hikers_count }} Pendaki Aktif) |
+                            @endforeach
+                            Selalu gunakan aplikasi Mountrack dan aktifkan GPS SOS offline Anda.
+                        </marquee>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </section>
@@ -239,12 +279,17 @@
             @foreach($featuredMountains as $mountain)
             <div class="col-md-6 col-lg-4">
                 <div class="mountain-card h-100">
-                    <!-- Foto gunung (ambil foto pertama) -->
+                    <!-- Foto gunung (ambil foto pertama atau official) -->
                     <div class="position-relative overflow-hidden">
-                        @if($mountain->photos->first())
-                        <img src="{{ asset('storage/' . $mountain->photos->first()->file_path) }}" 
+                        @php
+                            $photoUrl = $mountain->foto_url ?? ($mountain->photos->first() ? $mountain->photos->first()->photo_url : null);
+                        @endphp
+                        
+                        @if($photoUrl)
+                        <img src="{{ $photoUrl }}" 
                              alt="{{ $mountain->nama_gunung }}" 
-                             class="mountain-img">
+                             class="mountain-img"
+                             onerror="this.onerror=null; this.src='{{ asset('images/default-mountain.jpg') }}';">
                         @else
                         <div class="mountain-img-placeholder">
                             <i class="fas fa-mountain"></i>
@@ -252,7 +297,7 @@
                         @endif
                         <div class="position-absolute top-0 end-0 m-3">
                             <span class="badge bg-white text-dark shadow-sm">
-                                <i class="fas fa-star text-warning me-1"></i> {{ $mountain->rating ?? 4.5 }}
+                                <i class="fas fa-star text-warning me-1"></i> {{ number_format($mountain->rating_avg, 1) }}
                             </span>
                         </div>
                     </div>
@@ -303,11 +348,12 @@
             @foreach($recentPhotos->take(6) as $photo)
             <div class="col-6 col-md-4 col-lg-2">
                 <div class="community-photo shadow-sm">
-                    <img src="{{ asset('storage/' . $photo->file_path) }}" 
-                         alt="Photo by {{ $photo->user->name }}">
+                    <img src="{{ $photo->photo_url }}" 
+                         onerror="this.src='https://placehold.co/400x500/1e293b/white?text=Community+Moment'"
+                         alt="Photo by {{ $photo->user->name ?? 'User' }}">
                     <div class="photo-overlay">
                         <div class="d-flex justify-content-between align-items-end text-white">
-                            <small class="fw-bold text-truncate">{{ $photo->user->name }}</small>
+                            <small class="fw-bold text-truncate">{{ $photo->user->name ?? 'User' }}</small>
                             <span class="small badge bg-white text-dark bg-opacity-75">
                                 <i class="fas fa-heart text-danger me-1"></i>{{ $photo->likes_count ?? 0 }}
                             </span>
@@ -386,20 +432,20 @@
        THEME: MIDNIGHT ADVENTURE (Dark Blue / Neon)
        ============================================ */
     :root {
-        --bg-midnight: #0f172a;       /* Slate 900 */
-        --bg-midnight-light: #1e293b; /* Slate 800 */
-        --bg-midnight-dark: #020617;  /* Slate 950 */
+        --bg-midnight: #030712;       /* Deep Navy */
+        --bg-midnight-light: #07111F; /* Dark Navy Card */
+        --bg-midnight-dark: #000000;  /* Pure Black */
         
         --text-glow-white: white;
-        --border-glass: rgba(255, 255, 255, 0.1);
+        --border-glass: rgba(255, 255, 255, 0.08);
         
-        --accent-emerald: #10b981;
+        --accent-emerald: #10b981;    /* Emerald Neon */
         --accent-cyan: #06b6d4;
         --accent-orange: #f59e0b;
         
-        --gradient-cyber: linear-gradient(135deg, #0f172a 0%, #172554 100%);
-        --gradient-glow: radial-gradient(circle at top right, rgba(16, 185, 129, 0.15), transparent 40%),
-                         radial-gradient(circle at bottom left, rgba(6, 182, 212, 0.1), transparent 40%);
+        --gradient-cyber: linear-gradient(135deg, #030712 0%, #0B1220 100%);
+        --gradient-glow: radial-gradient(circle at top right, rgba(16, 185, 129, 0.1), transparent 40%),
+                         radial-gradient(circle at bottom left, rgba(6, 182, 212, 0.05), transparent 40%);
     }
 
     body {
@@ -714,6 +760,72 @@
     
     .letter-spacing-1 {
         letter-spacing: 2px;
+    }
+
+    /* Live Monitor Dashboard Widget */
+    .glass-monitor-card {
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 24px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+    
+    .feed-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 0.95rem;
+    }
+    
+    .extra-small {
+        font-size: 0.75rem;
+    }
+    
+    .live-pulse {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        animation: pulse-glow-success 1.8s infinite;
+    }
+    
+    @keyframes pulse-glow-success {
+        0% {
+            transform: scale(0.95);
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+        }
+        70% {
+            transform: scale(1);
+            box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+        }
+        100% {
+            transform: scale(0.95);
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+        }
+    }
+    
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    
+    .status-dot.bg-success {
+        box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+    }
+    
+    .status-dot.bg-danger {
+        box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+    }
+    
+    .text-success-emphasis {
+        color: #a7f3d0;
     }
 </style>
 @endsection

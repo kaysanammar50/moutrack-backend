@@ -78,7 +78,7 @@
                             <div class="p-4 rounded glass-card border border-secondary">
                                 <h4 class="text-white mb-3"><i class="fas fa-align-left me-2 text-info"></i>Deskripsi & Informasi</h4>
                                 <div class="text-white opacity-90 lh-lg mb-0 text-justify">
-                                    {!! \Illuminate\Support\Str::markdown($gunungs->deskripsi) !!}
+                                    {!! $gunungs->deskripsi !!}
                                 </div>
                             </div>
                         </div>
@@ -96,7 +96,7 @@
                                         <small class="text-secondary">{{ $jalur->estimasi_waktu }}</small>
                                     </div>
                                     <div class="mb-2 opacity-75">
-                                        {!! \Illuminate\Support\Str::markdown($jalur->deskripsi ?? '') !!}
+                                        {!! $jalur->deskripsi ?? '' !!}
                                     </div>
                                     
                                     <div class="d-flex align-items-center gap-2">
@@ -154,7 +154,7 @@
                                 <div class="list-group-item bg-transparent border-secondary text-white">
                                     <h5 class="text-safety-orange">{{ $edukasi->judul }}</h5>
                                     <div class="opacity-75">
-                                        {!! \Illuminate\Support\Str::markdown($edukasi->deskripsi ?? '') !!}
+                                        {!! $edukasi->deskripsi ?? '' !!}
                                     </div>
                                     @if($edukasi->foto)
                                         <img src="{{ asset('storage/' . $edukasi->foto) }}" class="img-fluid rounded mt-2 border border-secondary" style="max-width:200px;">

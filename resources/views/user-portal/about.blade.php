@@ -1,6 +1,6 @@
 @extends('layouts.user-portal')
 
-@section('title', 'About Us - Mountrack')
+@section('title', 'Tentang Kami - Mountrack')
 
 @section('styles')
 <style>
@@ -116,19 +116,19 @@
         <div class="row g-4 text-center divide-x">
             <div class="col-md-3 stat-item" data-aos="fade-up" data-aos-delay="0">
                 <h2 class="display-4 fw-bold">{{ number_format($stats['total_users']) }}+</h2>
-                <p class="text-uppercase small fw-bold letter-spacing-1 mb-0">Hikers Protected</p>
+                <p class="text-uppercase small fw-bold letter-spacing-1 mb-0">Pendaki Terdaftar</p>
             </div>
             <div class="col-md-3 stat-item" data-aos="fade-up" data-aos-delay="100">
                 <h2 class="display-4 fw-bold">{{ $stats['total_mountains'] }}</h2>
-                <p class="text-uppercase small fw-bold letter-spacing-1 mb-0">Mountains Mapped</p>
+                <p class="text-uppercase small fw-bold letter-spacing-1 mb-0">Gunung Terdata</p>
             </div>
             <div class="col-md-3 stat-item" data-aos="fade-up" data-aos-delay="200">
-                <h2 class="display-4 fw-bold text-success">{{ $stats['safety_rate'] }}%</h2>
-                <p class="text-uppercase small fw-bold letter-spacing-1 mb-0">Safety Rate</p>
+                <h2 class="display-4 fw-bold text-success">{{ number_format($stats['total_photos']) }}+</h2>
+                <p class="text-uppercase small fw-bold letter-spacing-1 mb-0">Foto Komunitas</p>
             </div>
             <div class="col-md-3 stat-item" data-aos="fade-up" data-aos-delay="300">
                 <h2 class="display-4 fw-bold text-info">{{ number_format($stats['successful_hikes']) }}+</h2>
-                <p class="text-uppercase small fw-bold letter-spacing-1 mb-0">Successful Journeys</p>
+                <p class="text-uppercase small fw-bold letter-spacing-1 mb-0">Pendakian Selesai</p>
             </div>
         </div>
     </div>

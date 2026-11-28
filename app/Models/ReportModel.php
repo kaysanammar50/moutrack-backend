@@ -11,6 +11,7 @@ class ReportModel extends Model
 
     protected $table = 'laporan_user';
     protected $guarded = ['id'];
+    protected $appends = ['photo_url'];
 
     public function user()
     {

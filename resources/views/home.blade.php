@@ -133,9 +133,24 @@
                 <a href="#how" class="hover:text-[#FF7A30] transition">Cara Kerja</a>
             </div>
 
-            <a href="#download" class="btn-primary px-6 py-2.5 rounded-full text-sm font-bold">
-                INSTALL SEKARANG
-            </a>
+            <div class="flex items-center gap-4">
+                @auth
+                    @if(Auth::user()->role === 'admin' || Auth::user()->role === 'officer')
+                        <a href="{{ route('dashboard') }}" class="text-xs font-bold hover:text-[#FF7A30] transition tracking-widest uppercase">Dashboard</a>
+                    @endif
+                    <form action="{{ route('logout') }}" method="POST" class="inline">
+                        @csrf
+                        <button type="submit" class="bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 px-4 py-2 rounded-xl text-xs font-bold tracking-widest transition">
+                            LOGOUT
+                        </button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" class="text-xs font-bold hover:text-[#FF7A30] transition tracking-widest uppercase">Login</a>
+                    <a href="#download" class="btn-primary px-6 py-2.5 rounded-full text-sm font-bold">
+                        INSTALL SEKARANG
+                    </a>
+                @endauth
+            </div>
         </div>
     </nav>
 
@@ -154,13 +169,13 @@
                     Jangan biarkan petualanganmu terhambat. Moutrack memberikan navigasi offline, info kuota pendakian real-time, dan komunitas SOS yang siap menjagamu.
                 </p>
                 <div class="flex flex-wrap gap-4">
-                    <button class="btn-primary flex items-center gap-3 px-8 py-4 rounded-2xl font-bold">
+                    <a href="https://play.google.com/store/apps/details?id=com.mountrack" target="_blank" rel="noopener" class="btn-primary flex items-center gap-3 px-8 py-4 rounded-2xl font-bold">
                         <i class="fab fa-google-play text-2xl"></i>
                         <div class="text-left">
                             <p class="text-[10px] uppercase opacity-80 leading-none">Get it on</p>
                             <p class="text-lg leading-none">Google Play</p>
                         </div>
-                    </button>
+                    </a>
                     <button class="bg-white/5 hover:bg-white/10 backdrop-blur-md border border-white/10 flex items-center gap-3 px-8 py-4 rounded-2xl font-bold transition">
                         <i class="fab fa-apple text-2xl"></i>
                         <div class="text-left">
@@ -370,10 +385,10 @@
                 Bergabunglah dengan ribuan pendaki lainnya yang sudah merasakan kemudahan dan keamanan mendaki bersama Moutrack. Gratis selamanya.
             </p>
             <div class="flex flex-wrap justify-center gap-6">
-                 <button class="bg-white text-orange-600 flex items-center gap-3 px-10 py-5 rounded-2xl font-black hover:scale-105 transition shadow-lg">
+                 <a href="https://play.google.com/store/apps/details?id=com.mountrack" target="_blank" rel="noopener" class="bg-white text-orange-600 flex items-center gap-3 px-10 py-5 rounded-2xl font-black hover:scale-105 transition shadow-lg">
                     <i class="fab fa-google-play text-2xl"></i>
                     GOOGLE PLAY
-                </button>
+                </a>
                 <button class="bg-[#0B2521] text-white flex items-center gap-3 px-10 py-5 rounded-2xl font-black hover:scale-105 transition shadow-lg">
                     <i class="fab fa-apple text-2xl"></i>
                     APP STORE

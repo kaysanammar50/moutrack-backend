@@ -69,18 +69,29 @@
 
                         <div class="mb-4">
                             <label for="deskripsi" class="form-label text-white">Deskripsi</label>
-                            <textarea name="deskripsi" class="form-control bg-transparent text-white border-secondary" rows="4" placeholder="Jelaskan detail jalur ini...">{{ old('deskripsi') }}</textarea>
+                            <textarea id="deskripsi" name="deskripsi" class="form-control bg-transparent text-white border-secondary" rows="4" placeholder="Jelaskan detail jalur ini...">{{ old('deskripsi') }}</textarea>
                         </div>
 
                         <div class="mb-4">
                             <label for="foto_peta" class="form-label text-white">Foto Peta</label>
-                            <input type="file" name="foto_peta" class="form-control bg-transparent text-white border-secondary">
+                            <input type="file" name="foto_peta" class="form-control bg-transparent text-white border-secondary @error('foto_peta') is-invalid @enderror" accept="image/*,application/pdf">
+                            <small class="text-secondary d-block mt-2">Max size: 50MB | Formats: JPG, PNG, PDF, WebP, SVG</small>
+                            @error('foto_peta')
+                                <div class="invalid-feedback d-block mt-2" style="color: #ff6b6b;">
+                                    {{ $message }}
+                                </div>
+                            @enderror
                         </div>
 
                         <div class="mb-5">
-                            <label for="geo_json" class="form-label text-white">Upload File GeoJSON (Rute Peta)</label>
-                            <input type="file" name="geo_json" class="form-control bg-transparent text-white border-secondary">
-                            <small class="text-white-50">Upload file .geojson atau .json untuk menampilkan rute di peta Android.</small>
+                            <label for="geo_json" class="form-label text-white">Upload File GeoJSON / GPX (Rute Peta)</label>
+                            <input type="file" name="geo_json" class="form-control bg-transparent text-white border-secondary @error('geo_json') is-invalid @enderror" accept=".json,.geojson,.gpx">
+                            <small class="text-secondary d-block mt-2">Max size: 5MB | Formats: .geojson, .json, .gpx</small>
+                            @error('geo_json')
+                                <div class="invalid-feedback d-block mt-2" style="color: #ff6b6b;">
+                                    {{ $message }}
+                                </div>
+                            @enderror
                         </div>
 
                         <div class="d-flex justify-content-between">
@@ -93,4 +104,23 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('scripts')
+<script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        CKEDITOR.replace('deskripsi', {
+            uiColor: '#1E293B',
+            language: 'id',
+            removePlugins: 'elementspath',
+            resize_enabled: false,
+            height: 300,
+            contentsCss: [
+                'body { background-color: #0F172A; color: #F1F5F9; font-family: sans-serif; }',
+                'a { color: #10B981; }'
+            ]
+        });
+    });
+</script>
 @endsection

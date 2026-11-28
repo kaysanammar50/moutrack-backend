@@ -1,6 +1,33 @@
 @extends('layouts.adventure')
 
 @section('content')
+<!-- Include CKEditor 5 -->
+<script src="https://cdn.ckeditor.com/ckeditor5/41.1.0/classic/ckeditor.js"></script>
+<style>
+    .ck-editor__editable {
+        min-height: 400px;
+        background-color: rgba(0,0,0,0.2) !important;
+        color: white !important;
+    }
+    .ck.ck-editor__main>.ck-editor__editable:not(.ck-focused) {
+        border-color: #444 !important;
+    }
+    .ck.ck-toolbar {
+        background-color: #222 !important;
+        border-color: #444 !important;
+    }
+    .ck.ck-button {
+        color: #ddd !important;
+    }
+    .ck.ck-button:hover {
+        background: #333 !important;
+    }
+    .ck.ck-button.ck-on {
+        background: #444 !important;
+        color: #fff !important;
+    }
+</style>
+
 <div class="row mb-5">
     <div class="col-12">
         <a href="{{ url('/emergency-toolkit') }}" class="btn btn-outline-secondary mb-3">
@@ -33,11 +60,11 @@
 
                     <div class="col-12">
                         <label class="form-label text-white-50 small fw-bold text-uppercase">Deskripsi / Prosedur</label>
-                        <textarea name="deskripsi" rows="8" class="form-control bg-transparent text-white border-secondary p-3" required>{{ $guide->deskripsi }}</textarea>
+                        <textarea name="deskripsi" id="editor" class="form-control bg-transparent text-white border-secondary p-3">{{ $guide->deskripsi }}</textarea>
                     </div>
 
                     <div class="col-12">
-                        <label class="form-label text-white-50 small fw-bold text-uppercase">Foto Ilustrasi (Ganti jika perlu)</label>
+                        <label class="form-label text-white-50 small fw-bold text-uppercase">Foto Utama (Ganti jika perlu)</label>
                         @if($guide->foto)
                             <div class="mb-2">
                                 <img src="{{ asset('storage/'.$guide->foto) }}" alt="Current Photo" style="width: 100px; border-radius: 8px;">
@@ -56,4 +83,22 @@
         </div>
     </div>
 </div>
+
+<script>
+    ClassicEditor
+        .create(document.querySelector('#editor'), {
+            toolbar: [ 'heading', '|', 'bold', 'italic', 'link', 'bulletedList', 'numberedList', 'blockQuote', 'insertTable', 'undo', 'redo' ],
+            heading: {
+                options: [
+                    { model: 'paragraph', title: 'Paragraph', class: 'ck-heading_paragraph' },
+                    { model: 'heading1', view: 'h1', title: 'Heading 1', class: 'ck-heading_heading1' },
+                    { model: 'heading2', view: 'h2', title: 'Heading 2', class: 'ck-heading_heading2' }
+                ]
+            }
+        })
+        .catch(error => {
+            console.error(error);
+        });
+</script>
 @endsection
+

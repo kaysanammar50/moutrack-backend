@@ -131,12 +131,12 @@
     <div class="container position-relative z-2">
         <div class="row align-items-center">
             <div class="col-lg-6 mb-5 mb-lg-0" data-aos="fade-right">
-                <span class="text-success fw-bold text-uppercase letter-spacing-2 mb-3 d-block">Available Now</span>
+                <span class="text-success fw-bold text-uppercase letter-spacing-2 mb-3 d-block">Sudah Tersedia</span>
                 <h1 class="display-3 fw-bold text-white mb-4">
-                    Adventure in <br> Your Pocket
+                    Petualangan dalam <br> Genggaman Anda
                 </h1>
                 <p class="lead text-gray-400 mb-5">
-                    Mountrack is the ultimate safety companion for Indonesian hikers. Offline maps, SOS beacons, and AI alerts—all in one app.
+                    Mountrack adalah pendamping keselamatan utama bagi pendaki Indonesia. Peta offline, sinyal SOS darurat, dan peringatan AI—semuanya dalam satu genggaman.
                 </p>
 
                 <!-- Store Buttons -->
@@ -167,7 +167,7 @@
             <!-- App Mockup 3D -->
             <div class="col-lg-6 text-center" data-aos="zoom-in" data-aos-delay="200">
                 <div class="phone-frame-container">
-                    <img src="{{ asset('images/app-mockup.png') }}" 
+                    <img src="{{ asset('images/homescreen-mockup.png') }}" 
                          onerror="this.src='https://placehold.co/350x700/10b981/white?text=App+Preview'"
                          class="img-fluid phone-frame" 
                          style="max-height: 700px;" 
@@ -213,7 +213,7 @@
 <!-- Testimonials Horizontal Scroll -->
 <section class="py-5 bg-midnight" style="background-color: var(--bg-midnight);">
     <div class="container py-5">
-        <h3 class="text-white fw-bold mb-4 px-3 border-start border-4 border-warning">Community Stories</h3>
+        <h3 class="text-white fw-bold mb-4 px-3 border-start border-4 border-warning">Cerita Komunitas</h3>
         
         <div class="scrolling-wrapper d-flex">
             <!-- Testimonial 1 -->
@@ -276,7 +276,7 @@
                 <i class="fas fa-qrcode fa-5x text-dark"></i>
             </div>
         </div>
-        <p class="text-white mb-0 mt-4 fw-bold">Or search "Mountrack" on Play Store</p>
+        <p class="text-white mb-0 mt-4 fw-bold">Atau cari "Mountrack" di Play Store</p>
     </div>
 </section>
 @endsection

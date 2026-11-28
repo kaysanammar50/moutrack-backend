@@ -1,9 +1,36 @@
 @extends('layouts.adventure') {{-- sesuaikan kalau layout kamu beda --}}
 @section('content')
-<div class="container-fluid">
+<div class="container-fluid mb-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h2 page-title text-white">Data Edukasi</h1>
+        <div>
+            <h1 class="h2 page-title text-white mb-1">{{ __('dashboard.nav.info_rules_hub') }}</h1>
+            <p class="text-white-50 small mb-0">{{ __('dashboard.analytics.subtitle') }}</p>
+        </div>
     </div>
+
+    <!-- TACTICAL INFORMATION TABS -->
+    <ul class="nav nav-tabs border-secondary mb-4" id="infoHubTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <a class="nav-link active bg-transparent border-0 border-bottom border-primary border-3 fw-bold text-primary" href="{{ url('/edukasi') }}">
+                <i class="fas fa-book-open me-2"></i>{{ __('dashboard.nav.education') }}
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link bg-transparent border-0 text-white-50" href="{{ url('/aturan') }}">
+                <i class="fas fa-gavel me-2"></i>{{ __('dashboard.nav.rules_fees') }}
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link bg-transparent border-0 text-white-50" href="{{ url('/kondisi') }}">
+                <i class="fas fa-wind me-2"></i>{{ __('dashboard.nav.current_conditions') }}
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link bg-transparent border-0 text-white-50" href="{{ url('/guide') }}">
+                <i class="fas fa-walking me-2"></i>{{ __('dashboard.nav.guides') }}
+            </a>
+        </li>
+    </ul>
 
     {{-- Pesan sukses setelah create/update/delete --}}
     @if(session('success'))

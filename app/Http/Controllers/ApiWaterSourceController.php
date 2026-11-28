@@ -20,6 +20,7 @@ class ApiWaterSourceController extends Controller
 
         return response()->json([
             'success' => true,
+            'message' => 'Verified water sources loaded.',
             'data' => $sources
         ]);
     }

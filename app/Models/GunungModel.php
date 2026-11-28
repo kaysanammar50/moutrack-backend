@@ -3,13 +3,19 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class GunungModel extends Model
 {
+    use HasFactory;
+
     protected $table = 'gunungs';
-    
+    protected $appends = ['foto_url'];
+
     protected $fillable = [
         'nama_gunung',
+        'terrain_type',      // Jenis medan: mountain, hill, forest, general (Untuk Universal Tracking)
+        'difficulty_level',   // Level: easy, medium, hard, extreme (Analisis resiko otomatis)
         'tinggi_mdpl',
         'lokasi',
         'deskripsi',
@@ -105,5 +111,5 @@ class GunungModel extends Model
     {
         return $this->favorites()->where('id_user', $userId)->exists();
     }
-    
+
 }

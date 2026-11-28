@@ -8,7 +8,8 @@
             <h4>{{ $gunung->nama_gunung }}</h4>
             <p><b>Tinggi:</b> {{ $gunung->tinggi_mdpl }} mdpl</p>
             <p><b>Lokasi:</b> {{ $gunung->lokasi }}</p>
-            <p><b>Deskripsi:</b> {{ $gunung->deskripsi }}</p>
+            <p><b>Deskripsi:</b></p>
+            <div class="mt-1">{!! $gunung->deskripsi ?? '<em class="text-muted">Belum ada deskripsi.</em>' !!}</div>
 
             @if($gunung->foto)
                 <img src="{{ asset('storage/' . $gunung->foto) }}" 

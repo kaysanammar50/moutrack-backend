@@ -51,7 +51,7 @@ class PhotoController extends Controller
         $request->validate([
             'gunung_id' => 'nullable|exists:gunungs,id',
             'jalur_id' => 'nullable|exists:jalurs,id',
-            'photo_path' => 'required|file|mimetypes:image/*|max:4096',
+            'photo_path' => 'required|file|mimes:jpeg,png,jpg,gif,webp,svg|max:5120',
             'caption' => 'nullable|string',
         ]);
 
@@ -70,8 +70,8 @@ class PhotoController extends Controller
     public function destroy($id)
     {
         $photo = PhotoModel::findOrFail($id);
-        if (Storage::exists('public/'.$photo->photo_path)) {
-            Storage::delete('public/'.$photo->photo_path);
+        if (Storage::exists('public/' . $photo->photo_path)) {
+            Storage::delete('public/' . $photo->photo_path);
         }
         $photo->delete();
 

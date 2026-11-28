@@ -1,206 +1,281 @@
 @extends('layouts.adventure')
 
 @section('content')
-<div class="container-fluid py-4">
-    <div class="row">
+<div class="container-fluid p-4">
+    <div class="row g-4">
+        <!-- Dashboard Summary — Clickable Filter Cards -->
+        <div class="col-6 col-lg-3">
+            <a href="{{ route('manifest.index') }}" class="text-decoration-none">
+            <div class="card bg-primary text-white border-0 shadow-sm h-100" style="border-radius: 20px; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important; cursor: pointer; transition: transform .15s; {{ request('status') == '' ? 'ring:2px solid white;box-shadow:0 0 0 3px rgba(255,255,255,0.4);' : '' }}">
+                <div class="card-body p-4 d-flex align-items-center">
+                    <div class="bg-white bg-opacity-20 rounded-circle p-3 me-3 d-none d-md-block">
+                        <i class="fas fa-users fa-2x"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0 text-white-50 small fw-bold">TOTAL MANIFEST</h6>
+                        <h2 class="mb-0 fw-black">{{ $counts['total'] ?? 0 }}</h2>
+                    </div>
+                </div>
+            </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="{{ route('manifest.index', ['status' => 'hiking']) }}" class="text-decoration-none">
+            <div class="card text-white border-0 shadow-sm h-100" style="border-radius: 20px; background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important; cursor: pointer; transition: transform .15s; {{ request('status') == 'hiking' ? 'box-shadow:0 0 0 3px rgba(255,255,255,0.4);' : '' }}">
+                <div class="card-body p-4 d-flex align-items-center">
+                    <div class="bg-white bg-opacity-20 rounded-circle p-3 me-3 d-none d-md-block">
+                        <i class="fas fa-hiking fa-2x"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0 text-white-50 small fw-bold">SEDANG MENDAKI</h6>
+                        <h2 class="mb-0 fw-black">{{ $counts['hiking'] ?? 0 }}</h2>
+                    </div>
+                </div>
+            </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="{{ route('manifest.index', ['status' => 'overdue']) }}" class="text-decoration-none">
+            <div class="card text-white border-0 shadow-sm h-100 {{ ($counts['overdue'] ?? 0) > 0 ? 'pulse-red' : '' }}" style="border-radius: 20px; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important; cursor: pointer; transition: transform .15s; {{ request('status') == 'overdue' ? 'box-shadow:0 0 0 3px rgba(255,255,255,0.4);' : '' }}">
+                <div class="card-body p-4 d-flex align-items-center">
+                    <div class="bg-white bg-opacity-20 rounded-circle p-3 me-3 d-none d-md-block">
+                        <i class="fas fa-clock fa-2x"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0 text-white-50 small fw-bold">LEWAT WAKTU</h6>
+                        <h2 class="mb-0 fw-black">{{ $counts['overdue'] ?? 0 }}</h2>
+                    </div>
+                </div>
+            </div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="{{ route('manifest.index', ['status' => 'rejected']) }}" class="text-decoration-none">
+            <div class="card text-dark border-0 shadow-sm h-100" style="border-radius: 20px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important; cursor: pointer; transition: transform .15s; {{ request('status') == 'rejected' ? 'box-shadow:0 0 0 3px rgba(255,255,255,0.4);' : '' }}">
+                <div class="card-body p-4 d-flex align-items-center">
+                    <div class="bg-dark bg-opacity-10 rounded-circle p-3 me-3 d-none d-md-block">
+                        <i class="fas fa-ban fa-2x text-white"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0 text-white-50 small fw-bold">DIPULANGKAN</h6>
+                        <h2 class="mb-0 fw-black text-white">{{ $counts['rejected'] ?? 0 }}</h2>
+                    </div>
+                </div>
+            </div>
+            </a>
+        </div>
+
         <div class="col-12">
-            <div class="card bg-dark text-white border-0 shadow-lg" style="border-radius: 15px; backdrop-filter: blur(10px); background: rgba(30,30,40,0.8) !important;">
-                <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center p-4">
+            <div class="card bg-dark text-white border-0 shadow-lg" style="border-radius: 20px; backdrop-filter: blur(10px); background: rgba(30,30,45,0.7) !important; border: 1px solid rgba(255,255,255,0.05) !important;">
+                <div class="card-header bg-transparent border-0 d-flex flex-column flex-md-row justify-content-between align-items-md-center p-4 gap-3">
                     <div>
                         <h4 class="mb-0 text-white font-weight-bold">
-                            <i class="fas fa-clipboard-list me-2 text-primary"></i>HIKER MANIFEST DESK
+                            <i class="fas fa-id-card me-2 text-primary"></i>Daftar Manifest Pendaki
                         </h4>
-                        <p class="text-secondary small mb-0">Manajemen Registrasi & Log Keberangkatan Pendaki</p>
+                        <p class="text-secondary small mb-0">Kelola izin dan status keberangkatan secara real-time</p>
                     </div>
-                        <div class="d-flex flex-wrap gap-2">
-                            <!-- Status Badges Summary -->
-                            <div class="d-flex align-items-center me-3 border-end border-secondary pe-3">
-                                <span class="badge bg-primary text-white me-2" title="Total Manifests">
-                                    <i class="fas fa-users me-1"></i> {{ $counts['total'] ?? 0 }} Total
-                                </span>
-                                <span class="badge bg-success text-white me-2" title="Sedang Mendaki">
-                                    <i class="fas fa-hiking me-1"></i> {{ $counts['hiking'] ?? 0 }} Hiking
-                                </span>
-                                <span class="badge bg-danger text-white pulse-red" title="Lewat Waktu">
-                                    <i class="fas fa-exclamation-triangle me-1"></i> {{ $counts['overdue'] ?? 0 }} Overdue
-                                </span>
+                    
+                    <div class="d-flex flex-wrap gap-2">
+                        <form action="{{ route('manifest.index') }}" method="GET" class="d-flex gap-2">
+                            <select name="status" class="form-select form-select-sm bg-dark text-white border-secondary rounded-pill px-3" style="width: auto;" onchange="this.form.submit()">
+                                <option value="">Semua Status</option>
+                                <option value="booked" {{ request('status') == 'booked' ? 'selected' : '' }}>Booked</option>
+                                <option value="hiking" {{ request('status') == 'hiking' ? 'selected' : '' }}>Hiking</option>
+                                <option value="completed" {{ request('status') == 'completed' ? 'selected' : '' }}>Completed</option>
+                                <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>Dipulangkan</option>
+                                <option value="overdue" {{ request('status') == 'overdue' ? 'selected' : '' }}>Overdue</option>
+                            </select>
+                            <div class="input-group input-group-sm" style="width: 200px;">
+                                <input type="text" name="search" class="form-control bg-dark text-white border-secondary rounded-start-pill ps-3" placeholder="Cari pendaki..." value="{{ request('search') }}">
+                                <button class="btn btn-outline-secondary rounded-end-pill" type="submit"><i class="fas fa-search"></i></button>
                             </div>
-
-                            <!-- Filter & Search Form -->
-                            <form action="{{ route('manifest.index') }}" method="GET" class="d-flex gap-2 align-items-center">
-                                <!-- Status Filter -->
-                                <select name="status" class="form-select form-select-sm bg-dark text-white border-secondary" style="width: auto; height: 32px;" onchange="this.form.submit()">
-                                    <option value="">Semua Status</option>
-                                    <option value="booked" {{ request('status') == 'booked' ? 'selected' : '' }}>Booked</option>
-                                    <option value="hiking" {{ request('status') == 'hiking' ? 'selected' : '' }}>Hiking</option>
-                                    <option value="completed" {{ request('status') == 'completed' ? 'selected' : '' }}>Completed</option>
-                                    <option value="overdue" {{ request('status') == 'overdue' ? 'selected' : '' }}>Overdue</option>
-                                </select>
-
-                                <!-- Search Bar -->
-                                <div class="input-group input-group-sm" style="width: 250px;">
-                                    <input type="text" name="search" class="form-control bg-dark text-white border-secondary" placeholder="Cari nama, booking..." value="{{ request('search') }}">
-                                    <button class="btn btn-outline-secondary" type="submit">
-                                        <i class="fas fa-search"></i>
-                                    </button>
-                                </div>
-                                
-                                @if(request('search') || request('status'))
-                                    <a href="{{ route('manifest.index') }}" class="btn btn-sm btn-outline-danger d-flex align-items-center justify-content-center" title="Reset Filters" style="height: 32px;">
-                                        <i class="fas fa-times"></i>
-                                    </a>
-                                @endif
-                            </form>
-
-                            <!-- Add Button -->
-                            <button type="button" class="btn btn-primary btn-sm rounded-pill px-4 ms-2" style="height: 32px;" data-bs-toggle="modal" data-bs-target="#createManifestModal">
-                                <i class="fas fa-plus me-1"></i> Registrasi Baru
-                            </button>
-                        </div>
+                        </form>
+                        <button type="button" class="btn btn-primary btn-sm rounded-pill px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#createManifestModal">
+                            <i class="fas fa-plus me-1"></i> Baru
+                        </button>
+                    </div>
                 </div>
+
                 <div class="card-body p-0">
-                    <div class="table-responsive">
+                    <!-- Desktop Table -->
+                    <div class="table-responsive d-none d-lg-block">
                         <table class="table table-dark table-hover align-items-center mb-0 border-0">
                             <thead>
-                                <tr class="text-secondary opacity-7" style="font-size: 0.75rem;">
-                                    <th class="ps-4">PENDAKI</th>
-                                    <th>GUNUNG / JALUR</th>
-                                    <th>KODE BOOKING</th>
-                                    <th>ESTIMASI KEMBALI</th>
-                                    <th>STATUS</th>
-                                    <th class="text-center">AKSI</th>
+                                <tr class="text-white small uppercase tracking-wider opacity-50">
+                                    <th class="ps-4 py-3">Pendaki</th>
+                                    <th>Gunung / Jalur</th>
+                                    <th>Kode Booking</th>
+                                    <th>Waktu Kembali</th>
+                                    <th>Status</th>
+                                    <th class="text-center">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @forelse($manifests as $m)
-                                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                <tr class="align-middle">
                                     <td class="ps-4">
-                                        <div class="d-flex py-1 align-items-center">
-                                            <img src="{{ $m->user?->avatar_url ?? 'https://ui-avatars.com/api/?name=User' }}" class="avatar avatar-sm me-3 rounded-circle border border-2 border-primary" style="width: 36px; height: 36px; object-fit: cover;">
-                                            <div class="d-flex flex-column justify-content-center">
-                                                <h6 class="mb-0 text-sm font-weight-bold text-white">{{ $m->user?->name ?? 'Unknown User' }}</h6>
-                                                <p class="text-xs text-secondary mb-0">
-                                                    <i class="fas fa-phone-alt me-1"></i>{{ $m->user?->phone_number ?? '-' }}
-                                                </p>
-                                                @if($m->user?->emergency_contact)
-                                                <p class="text-xs text-danger mb-0 mt-1" style="font-weight: 600;">
-                                                    <i class="fas fa-heartbeat me-1"></i>Darurat: {{ $m->user->emergency_contact }}
-                                                </p>
-                                                @endif
+                                        <div class="d-flex py-2 align-items-center">
+                                            <div class="position-relative">
+                                                <img src="{{ $m->user?->avatar_url ?? 'https://ui-avatars.com/api/?name=User' }}" class="rounded-circle border border-2 border-primary shadow-sm" style="width: 42px; height: 42px; object-fit: cover;">
+                                                <span class="position-absolute bottom-0 end-0 p-1 bg-{{ $m->status == 'hiking' ? 'success' : ($m->status == 'overdue' ? 'danger' : 'secondary') }} border border-light rounded-circle" style="width: 12px; height: 12px;"></span>
+                                            </div>
+                                            <div class="ms-3">
+                                                <h6 class="mb-0 text-sm font-weight-bold text-white">{{ $m->user?->name ?? 'User' }}</h6>
+                                                <span class="text-xs text-white opacity-50">{{ $m->user?->phone_number ?? '-' }}</span>
                                             </div>
                                         </div>
                                     </td>
                                     <td>
-                                        <p class="text-xs font-weight-bold mb-0 text-white">{{ $m->gunung->nama_gunung ?? '-' }}</p>
-                                        <p class="text-xs text-secondary mb-0">{{ $m->jalur->nama_jalur ?? 'Jalur Umum' }}</p>
+                                        <div class="d-flex flex-column">
+                                            <span class="text-sm fw-bold text-white">{{ $m->gunung->nama_gunung ?? '-' }}</span>
+                                            <span class="text-xs text-white opacity-50">{{ $m->jalur->nama_jalur ?? 'Umum' }}</span>
+                                        </div>
                                     </td>
+                                    <td><code class="text-primary bg-primary bg-opacity-10 px-2 py-1 rounded small">{{ $m->booking_code }}</code></td>
                                     <td>
-                                        <span class="badge bg-secondary rounded-pill font-weight-bold" style="font-size: 0.65rem;">{{ $m->booking_code }}</span>
-                                    </td>
-                                    <td>
-                                        <p class="text-xs font-weight-bold mb-0 text-white">
-                                            {{ $m->expected_return_at->format('d M Y') }}
-                                        </p>
-                                        <p class="text-xs text-secondary mb-0">
-                                            {{ $m->expected_return_at->format('H:i') }} WIB
-                                        </p>
-                                    </td>
-                                    <td>
-                                        @if($m->status == 'booked')
-                                            <span class="badge bg-info text-dark rounded-pill" style="font-size: 0.65rem;">BOOKED</span>
-                                        @elseif($m->status == 'hiking')
-                                            <span class="badge bg-success rounded-pill" style="font-size: 0.65rem;"><i class="fas fa-hiking me-1"></i>HIKING</span>
-                                        @elseif($m->status == 'completed')
-                                            <span class="badge bg-secondary rounded-pill" style="font-size: 0.65rem;">COMPLETED</span>
-                                        @elseif($m->status == 'overdue')
-                                            <span class="badge bg-danger rounded-pill pulse-red" style="font-size: 0.65rem;">OVERDUE</span>
+                                        <div class="text-xs text-white fw-bold">{{ $m->expected_return_at->format('d M Y, H:i') }} WIB</div>
+                                        @if($m->status === 'overdue')
+                                            <div class="text-xs text-danger fw-bold mt-1">
+                                                <i class="fas fa-exclamation-triangle me-1"></i>{{ $m->expected_return_at->diffForHumans() }}
+                                            </div>
+                                        @elseif(in_array($m->status, ['hiking']))
+                                            <div class="text-xs text-white-50 mt-1">
+                                                <i class="fas fa-hourglass-half me-1"></i>sisa {{ now()->diffForHumans($m->expected_return_at, true) }}
+                                            </div>
                                         @endif
+                                    </td>
+                                    <td>
+                                        @php
+                                            if ($m->equipment_status === 'rejected') {
+                                                $badgeClass = 'bg-warning text-dark';
+                                                $displayStatus = 'DIPULANGKAN';
+                                            } else {
+                                                $badgeClass = match($m->status) {
+                                                    'booked' => 'bg-info text-dark',
+                                                    'hiking' => 'bg-success',
+                                                    'completed' => 'bg-secondary',
+                                                    'overdue' => 'bg-danger pulse-red',
+                                                    default => 'bg-secondary'
+                                                };
+                                                $displayStatus = strtoupper($m->status);
+                                            }
+                                        @endphp
+                                        <span class="badge {{ $badgeClass }} rounded-pill px-3 py-2 text-xs fw-bold">
+                                            {{ $displayStatus }}
+                                        </span>
                                     </td>
                                     <td class="text-center">
-                                        @if($m->status == 'booked')
-                                            <form action="{{ route('manifest.checkin', $m->id) }}" method="POST" class="d-inline">
-                                                @csrf
-                                                <button type="submit" class="btn btn-link text-success p-0" title="Check-in">
-                                                    <i class="fas fa-sign-in-alt fs-5"></i>
-                                                </button>
-                                            </form>
-                                        @elseif($m->status == 'hiking' || $m->status == 'overdue')
-                                            <form action="{{ route('manifest.checkout', $m->id) }}" method="POST" class="d-inline">
-                                                @csrf
-                                                <button type="submit" class="btn btn-link text-warning p-0" title="Check-out">
-                                                    <i class="fas fa-sign-out-alt fs-5"></i>
-                                                </button>
-                                            </form>
-                                        @endif
-                                        <button class="btn btn-link text-info p-0 ms-2" title="Detail" data-bs-toggle="modal" data-bs-target="#detailModal{{ $m->id }}">
-                                            <i class="fas fa-info-circle fs-5"></i>
-                                        </button>
-
-                                        <!-- Modal Detail -->
-                                        <div class="modal fade" id="detailModal{{ $m->id }}" tabindex="-1" aria-hidden="true">
-                                            <div class="modal-dialog modal-dialog-centered">
-                                                <div class="modal-content bg-dark text-white text-start" style="border-radius: 15px; border: 1px solid rgba(255,255,255,0.1);">
-                                                    <div class="modal-header border-0 pb-0">
-                                                        <h5 class="modal-title font-weight-bold"><i class="fas fa-id-card text-primary me-2"></i>Detail Manifest</h5>
-                                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                                                    </div>
-                                                    <div class="modal-body">
-                                                        <div class="d-flex align-items-center border-bottom border-secondary pb-3 mb-3">
-                                                            <img src="{{ $m->user?->avatar_url ?? 'https://ui-avatars.com/api/?name=User' }}" class="rounded-circle me-3" style="width: 60px; height: 60px; object-fit: cover;">
-                                                            <div>
-                                                                <h5 class="mb-0">{{ $m->user?->name ?? 'Unknown' }}</h5>
-                                                                <p class="text-secondary mb-0">{{ $m->user?->email ?? '-' }}</p>
-                                                            </div>
-                                                        </div>
-                                                        <div class="row g-3">
-                                                            <div class="col-6">
-                                                                <small class="text-secondary d-block">Booking Code</small>
-                                                                <strong>{{ $m->booking_code }}</strong>
-                                                            </div>
-                                                            <div class="col-6">
-                                                                <small class="text-secondary d-block">Gunung / Jalur</small>
-                                                                <strong>{{ $m->gunung->nama_gunung ?? '-' }} ({{ $m->jalur->nama_jalur ?? 'Umum' }})</strong>
-                                                            </div>
-                                                            <div class="col-6">
-                                                                <small class="text-secondary d-block">No. Telepon</small>
-                                                                <strong>{{ $m->user?->phone_number ?? '-' }}</strong>
-                                                            </div>
-                                                            <div class="col-6">
-                                                                <div class="p-2 border border-danger rounded bg-danger bg-opacity-10">
-                                                                    <small class="text-danger d-block fw-bold"><i class="fas fa-heartbeat me-1"></i>Kontak Darurat</small>
-                                                                    <strong class="text-white">{{ $m->user?->emergency_contact ?? 'Belum Diisi' }}</strong>
-                                                                </div>
-                                                            </div>
-                                                            <div class="col-6">
-                                                                <small class="text-secondary d-block">Check-In</small>
-                                                                <strong>{{ $m->check_in_at ? $m->check_in_at->format('d M Y H:i') : '-' }}</strong>
-                                                            </div>
-                                                            <div class="col-6">
-                                                                <small class="text-secondary d-block">Estimasi Turun</small>
-                                                                <strong class="{{ $m->status == 'overdue' ? 'text-danger pulse-red' : '' }}">
-                                                                    {{ $m->expected_return_at->format('d M Y H:i') }}
-                                                                </strong>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
+                                        <div class="btn-group">
+                                            @if($m->status == 'booked')
+                                                <form action="{{ route('manifest.checkin', $m->id) }}" method="POST" class="d-inline form-checkin">
+                                                    @csrf
+                                                    <button type="button" class="btn btn-sm btn-success border-0 px-3 btn-confirm-checkin"
+                                                        data-name="{{ $m->user?->name }}"
+                                                        title="Check-in: {{ $m->user?->name }}">
+                                                        <i class="fas fa-sign-in-alt me-1"></i>Check-in
+                                                    </button>
+                                                </form>
+                                            @elseif(in_array($m->status, ['hiking', 'overdue']))
+                                                <form action="{{ route('manifest.checkout', $m->id) }}" method="POST" class="d-inline form-checkout">
+                                                    @csrf
+                                                    <button type="button" class="btn btn-sm btn-warning border-0 px-3 btn-confirm-checkout"
+                                                        data-name="{{ $m->user?->name }}"
+                                                        title="Check-out: {{ $m->user?->name }}">
+                                                        <i class="fas fa-sign-out-alt me-1"></i>Check-out
+                                                    </button>
+                                                </form>
+                                            @endif
+                                            <button class="btn btn-sm btn-outline-info border-0 ms-1" data-bs-toggle="modal" data-bs-target="#detailModal{{ $m->id }}"
+                                                title="Lihat detail manifest"><i class="fas fa-eye"></i></button>
                                         </div>
-
                                     </td>
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="6" class="text-center py-5 text-secondary">
-                                        <i class="fas fa-folder-open mb-3 fs-1 opacity-2"></i>
-                                        <p>Tidak ada data manifest pendaki saat ini.</p>
+                                    <td colspan="6" class="text-center py-5">
+                                        <i class="fas fa-folder-open fa-3x text-secondary opacity-25 mb-3 d-block"></i>
+                                        <span class="text-secondary">Tidak ada data manifest ditemukan.</span>
+                                        @if(request()->hasAny(['status','search']))
+                                            <div class="mt-2"><a href="{{ route('manifest.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill">Reset Filter</a></div>
+                                        @endif
                                     </td>
                                 </tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
+
+                    <!-- Mobile Cards View -->
+                    <div class="d-lg-none p-3">
+                        @forelse($manifests as $m)
+                        <div class="card bg-white bg-opacity-5 border border-white border-opacity-10 rounded-4 mb-3 p-3">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex align-items-center">
+                                    <img src="{{ $m->user?->avatar_url ?? 'https://ui-avatars.com/api/?name=User' }}" class="rounded-circle border border-2 border-primary" style="width: 40px; height: 40px; object-fit: cover;">
+                                    <div class="ms-2">
+                                        <h6 class="mb-0 text-white fw-bold">{{ $m->user?->name }}</h6>
+                                        <span class="text-xs text-secondary">{{ $m->booking_code }}</span>
+                                    </div>
+                                </div>
+                                @php
+                                    if ($m->equipment_status === 'rejected') {
+                                        $mobileBadge = 'bg-warning text-dark';
+                                        $mobileStatus = 'DIPULANGKAN';
+                                    } else {
+                                        $mobileBadge = $m->status == 'hiking' ? 'bg-success' : ($m->status == 'overdue' ? 'bg-danger' : ($m->status == 'booked' ? 'bg-info text-dark' : 'bg-secondary'));
+                                        $mobileStatus = strtoupper($m->status);
+                                    }
+                                @endphp
+                                <span class="badge {{ $mobileBadge }} rounded-pill px-2 py-1 small">
+                                    {{ $mobileStatus }}
+                                </span>
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <small class="text-secondary d-block">Gunung</small>
+                                    <span class="text-white text-xs fw-bold">{{ $m->gunung->nama_gunung }}</span>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-secondary d-block">Est. Kembali</small>
+                                    <span class="text-white text-xs fw-bold {{ $m->status === 'overdue' ? 'text-danger' : '' }}">{{ $m->expected_return_at->format('d/m/y H:i') }}</span>
+                                    @if($m->status === 'overdue')
+                                        <small class="text-danger d-block"><i class="fas fa-exclamation-triangle"></i> {{ $m->expected_return_at->diffForHumans() }}</small>
+                                    @endif
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                @if($m->status == 'booked')
+                                    <form action="{{ route('manifest.checkin', $m->id) }}" method="POST" class="flex-grow-1 form-checkin">
+                                        @csrf
+                                        <button type="button" class="btn btn-success btn-sm w-100 rounded-pill btn-confirm-checkin" data-name="{{ $m->user?->name }}">
+                                            <i class="fas fa-sign-in-alt me-1"></i>Check-in
+                                        </button>
+                                    </form>
+                                @elseif(in_array($m->status, ['hiking', 'overdue']))
+                                    <form action="{{ route('manifest.checkout', $m->id) }}" method="POST" class="flex-grow-1 form-checkout">
+                                        @csrf
+                                        <button type="button" class="btn btn-warning btn-sm w-100 rounded-pill btn-confirm-checkout" data-name="{{ $m->user?->name }}">
+                                            <i class="fas fa-sign-out-alt me-1"></i>Check-out
+                                        </button>
+                                    </form>
+                                @endif
+                                <button class="btn btn-outline-info btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#detailModal{{ $m->id }}">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        @empty
+                        <div class="text-center py-5">
+                            <i class="fas fa-folder-open fa-3x text-secondary opacity-25 mb-3 d-block"></i>
+                            <p class="text-secondary">Tidak ada data manifest ditemukan.</p>
+                            @if(request()->hasAny(['status','search']))
+                                <a href="{{ route('manifest.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill">Reset Filter</a>
+                            @endif
+                        </div>
+                        @endforelse
+                    </div>
                 </div>
+                
                 <div class="card-footer bg-transparent border-0 px-4 pb-4">
                     {{ $manifests->links() }}
                 </div>
@@ -220,6 +295,24 @@
     70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(220, 53, 69, 0); }
     100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
 }
+
+.adventure-link i { min-width: 20px; font-size: 1.1rem; transition: transform 0.2s; }
+.adventure-link:hover i { transform: scale(1.2); }
+.text-white-50 { color: rgba(255, 255, 255, 0.8) !important; }
+.text-muted { color: rgba(255, 255, 255, 0.7) !important; }
+body.light-mode .text-white-50 { color: rgba(0, 0, 0, 0.7) !important; }
+body.light-mode .text-muted { color: rgba(0, 0, 0, 0.6) !important; }
+
+/* Icon Contrast for Sidebar */
+.adventure-link i.text-info { color: #00d2ff !important; }
+.adventure-link i.text-warning { color: #ffcc00 !important; }
+.adventure-link i.text-success { color: #00ff88 !important; }
+.adventure-link i.text-danger { color: #ff4d4d !important; }
+
+body.light-mode .adventure-link i.text-info { color: #007bff !important; }
+body.light-mode .adventure-link i.text-warning { color: #856404 !important; }
+body.light-mode .adventure-link i.text-success { color: #155724 !important; }
+body.light-mode .adventure-link i.text-danger { color: #721c24 !important; }
 
 .table-dark {
     --bs-table-bg: transparent;
@@ -241,86 +334,254 @@ tr:hover .avatar {
 
 <!-- Modal Create Manifest -->
 <div class="modal fade" id="createManifestModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content bg-dark text-white" style="border-radius: 15px; border: 1px solid rgba(255,255,255,0.1);">
-            <div class="modal-header border-bottom border-secondary">
-                <h5 class="modal-title font-weight-bold"><i class="fas fa-plus-circle text-primary me-2"></i>Registrasi Baru</h5>
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content bg-dark text-white border-0 shadow-2xl" style="border-radius: 24px; backdrop-filter: blur(20px); background: rgba(30,30,45,0.95) !important; border: 1px solid rgba(255,255,255,0.1) !important;">
+            <div class="modal-header border-0 p-4">
+                <h5 class="modal-title fw-black"><i class="fas fa-plus-circle text-primary me-2"></i>REGISTRASI BARU</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form action="{{ route('manifest.store') }}" method="POST">
                 @csrf
-                <div class="modal-body text-start">
+                <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label class="form-label text-secondary small">Pilih Pendaki</label>
-                        <select name="user_id" class="form-select bg-dark text-white border-secondary" required>
-                            <option value="">-- Pilih Pendaki --</option>
+                        <label class="form-label text-secondary small fw-bold">PILIH PENDAKI</label>
+                        <select name="user_id" class="form-select bg-white bg-opacity-10 text-white border-0 rounded-3 py-2" required>
+                             <option value="" class="bg-dark">-- Pilih Pendaki --</option>
                             @foreach($users as $u)
-                                <option value="{{ $u->id_user }}">{{ $u->name ?? $u->username }} ({{ $u->phone_number ?? 'No HP Kosong' }})</option>
+                                <option value="{{ $u->id_user }}" class="bg-dark">{{ $u->name ?? $u->username }} ({{ $u->phone_number ?? 'No HP Kosong' }})</option>
                             @endforeach
                         </select>
                     </div>
                     
-                    <div class="mb-3">
-                        <label class="form-label text-secondary small">Gunung Tujuan</label>
-                        <select name="gunung_id" id="gunung_id" class="form-select bg-dark text-white border-secondary" required onchange="filterJalur()">
-                            <option value="">-- Pilih Gunung --</option>
-                            @foreach($gunungs as $g)
-                                <option value="{{ $g->id }}">{{ $g->nama_gunung }}</option>
-                            @endforeach
-                        </select>
+                    <div class="row g-3">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-secondary small fw-bold">GUNUNG TUJUAN</label>
+                            <select name="gunung_id" id="gunung_id" class="form-select bg-white bg-opacity-10 text-white border-0 rounded-3 py-2" required onchange="filterJalur()">
+                                <option value="" class="bg-dark">-- Pilih --</option>
+                                @foreach($gunungs as $g)
+                                    <option value="{{ $g->id }}" class="bg-dark">{{ $g->nama_gunung }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-secondary small fw-bold">JALUR (OPSIONAL)</label>
+                            <select name="jalur_id" id="jalur_id" class="form-select bg-white bg-opacity-10 text-white border-0 rounded-3 py-2">
+                                <option value="" class="bg-dark">-- Pilih --</option>
+                                @foreach($jalurs as $j)
+                                    <option value="{{ $j->id }}" data-gunung="{{ $j->gunung_id }}" class="bg-dark">{{ $j->nama_jalur }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-secondary small fw-bold">UKURAN ROMBONGAN</label>
+                            <input type="number" name="group_size" class="form-control bg-white bg-opacity-10 text-white border-0 rounded-3 py-2" value="1" min="1" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label text-secondary small fw-bold">ESTIMASI TURUN</label>
+                            <input type="datetime-local" name="expected_return_at" class="form-control bg-white bg-opacity-10 text-white border-0 rounded-3 py-2" required>
+                        </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label text-secondary small">Jalur Pendakian</label>
-                        <select name="jalur_id" id="jalur_id" class="form-select bg-dark text-white border-secondary">
-                            <option value="">-- Pilih Jalur (Opsional) --</option>
-                            @foreach($jalurs as $j)
-                                <option value="{{ $j->id }}" data-gunung="{{ $j->gunung_id }}">{{ $j->nama_jalur }}</option>
-                            @endforeach
-                        </select>
+                        <label class="form-label text-secondary small fw-bold">KONTAK DARURAT (HP/NAMA)</label>
+                        <input type="text" name="emergency_contact" class="form-control bg-white bg-opacity-10 text-white border-0 rounded-3 py-2" placeholder="Contoh: 0812... (Ibu Kandung)" required>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label text-secondary small">Estimasi Turun (Tanggal & Jam)</label>
-                        <input type="datetime-local" name="expected_return_at" class="form-control bg-dark text-white border-secondary" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label text-secondary small">Catatan (Opsi)</label>
-                        <textarea name="notes" class="form-control bg-dark text-white border-secondary" rows="2" placeholder="Catatan kondisi, logistik, dll..."></textarea>
+                        <label class="form-label text-secondary small fw-bold">CATATAN LOGISTIK/KONDISI</label>
+                        <textarea name="notes" class="form-control bg-white bg-opacity-10 text-white border-0 rounded-3 py-2" rows="3" placeholder="Contoh: Membawa tenda 2 person, logistik cukup 3 hari..."></textarea>
                     </div>
                 </div>
-                <div class="modal-footer border-top border-secondary">
-                    <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary rounded-pill px-4">Simpan Registrasi</button>
+                <div class="modal-footer border-0 p-4">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-5 fw-bold shadow-lg">Simpan Registrasi</button>
                 </div>
             </form>
         </div>
+        </div>
     </div>
 </div>
+
+<!-- MOVED Detail Modals (Outside Constraints) -->
+@foreach($manifests as $m)
+<div class="modal fade" id="detailModal{{ $m->id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content text-start shadow-2xl" style="border-radius: 24px; border: 1px solid rgba(255,255,255,0.15); background: #0f172a !important; color: #fff !important;">
+            <div class="modal-header border-0 p-4">
+                <h5 class="modal-title fw-black"><i class="fas fa-fingerprint text-primary me-2"></i>DETAIL MANIFEST</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="text-center mb-4">
+                    <img src="{{ $m->user?->avatar_url ?? 'https://ui-avatars.com/api/?name=User' }}" class="rounded-circle border border-4 border-emerald shadow-lg mb-3" style="width: 100px; height: 100px; object-fit: cover;">
+                    <h4 class="mb-1 text-white fw-bold">{{ $m->user?->name }}</h4>
+                    <span class="badge bg-primary rounded-pill px-3">{{ $m->booking_code }}</span>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-6">
+                        <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-20 h-100 shadow-sm">
+                            <label class="text-emerald d-block small mb-1 fw-bold">Gunung / Jalur</label>
+                            <span class="text-white fw-bold d-block">{{ $m->gunung->nama_gunung }}</span>
+                            <div class="text-xs text-white-50">{{ $m->jalur->nama_jalur ?? 'Umum' }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-20 h-100 shadow-sm">
+                            <label class="text-info d-block small mb-1 fw-bold">Kontak Person</label>
+                            <span class="text-white fw-bold d-block small">{{ $m->user?->phone_number }}</span>
+                            <div class="text-xs text-white-50">{{ $m->user?->email }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-20 h-100 shadow-sm">
+                            <label class="text-secondary d-block small mb-1 fw-bold">Ukuran Rombongan</label>
+                            <span class="text-white fw-bold"><i class="fas fa-users me-1 text-primary"></i>{{ $m->group_size ?? 1 }} Orang</span>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="p-3 rounded-4 bg-danger bg-opacity-10 border border-danger border-opacity-20">
+                            <label class="text-danger d-block small fw-black mb-1"><i class="fas fa-heartbeat me-1"></i>KONTAK DARURAT (MANIFEST)</label>
+                            <span class="text-white fw-bold">{{ $m->emergency_contact ?? ($m->user?->emergency_contact ?? 'Tidak Ada Data') }}</span>
+                        </div>
+                    </div>
+
+                    <!-- GEAR INSPECTION SECTION -->
+                    <div class="col-12 mt-4">
+                        <h6 class="text-white fw-bold border-bottom border-secondary pb-2 mb-3"><i class="fas fa-backpack text-warning me-2"></i>Pemeriksaan Perlengkapan Fisik</h6>
+                        @php
+                            $equipmentList = is_array($m->equipment_list) ? $m->equipment_list : (json_decode($m->equipment_list, true) ?? []);
+                        @endphp
+                        
+                        @if(!empty($equipmentList))
+                            <div class="bg-dark p-3 rounded-3 border border-secondary mb-3">
+                                <p class="text-white-50 small mb-2">Barang yang diklaim dibawa oleh pendaki:</p>
+                                <div class="row g-2">
+                                    @foreach($equipmentList as $item)
+                                    <div class="col-6 col-md-4">
+                                        <div class="form-check">
+                                            <!-- Checkbox is for visual inspection by officer -->
+                                            <input class="form-check-input" type="checkbox" value="" id="check_{{ $m->id }}_{{ $loop->index }}">
+                                            <label class="form-check-label text-white small" for="check_{{ $m->id }}_{{ $loop->index }}">
+                                                {{ $item }}
+                                            </label>
+                                        </div>
+                                    </div>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            @if($m->equipment_status === 'pending')
+                                <div class="d-flex gap-2">
+                                    <form action="{{ route('manifest.verify_gear', $m->id) }}" method="POST" class="w-50">
+                                        @csrf
+                                        <input type="hidden" name="status" value="verified">
+                                        <button type="submit" class="btn btn-success w-100 fw-bold rounded-pill"><i class="fas fa-check-circle me-1"></i> Lolos Verifikasi</button>
+                                    </form>
+                                    <form action="{{ route('manifest.verify_gear', $m->id) }}" method="POST" class="w-50">
+                                        @csrf
+                                        <input type="hidden" name="status" value="rejected">
+                                        <button type="submit" class="btn btn-danger w-100 fw-bold rounded-pill" onclick="return confirm('Pendaki akan ditolak pendakiannya karena kurang alat. Lanjutkan?')"><i class="fas fa-times-circle me-1"></i> Tolak / Pulangkan</button>
+                                    </form>
+                                </div>
+                            @else
+                                <div class="alert {{ $m->equipment_status === 'verified' ? 'alert-success' : 'alert-danger' }} py-2 mb-0 border-0 rounded-3 text-center fw-bold">
+                                    <i class="fas {{ $m->equipment_status === 'verified' ? 'fa-check' : 'fa-times' }} me-2"></i> 
+                                    Status Pemeriksaan: {{ strtoupper($m->equipment_status) }}
+                                </div>
+                            @endif
+                        @else
+                            <div class="text-center p-3 bg-white bg-opacity-10 rounded-3">
+                                <span class="text-white-50 small">Pendaki tidak mengisi daftar perlengkapan via aplikasi.</span>
+                            </div>
+                        @endif
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-20 h-100 shadow-sm">
+                            <label class="text-emerald d-block small mb-1 fw-bold">Check-in</label>
+                            <span class="text-white fw-bold small">{{ $m->check_in_at ? $m->check_in_at->format('d M Y H:i') : '-' }}</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-20 h-100 shadow-sm">
+                            <label class="text-warning d-block small mb-1 fw-bold">Estimasi Turun</label>
+                            <span class="fw-bold small {{ $m->status == 'overdue' ? 'text-danger animate-pulse' : 'text-white' }}">
+                                {{ $m->expected_return_at->format('d M Y H:i') }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 p-4">
+                <button type="button" class="btn btn-secondary w-100 rounded-pill py-3 fw-bold" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+@endforeach
 
 <script>
 function filterJalur() {
     var gunungSelect = document.getElementById('gunung_id');
     var jalurSelect = document.getElementById('jalur_id');
-    
     if(!gunungSelect || !jalurSelect) return;
-    
     var gunungId = gunungSelect.value;
     var options = jalurSelect.querySelectorAll('option[data-gunung]');
-    
-    jalurSelect.value = ""; // Reset
-    
+    jalurSelect.value = "";
     options.forEach(function(opt) {
-        if (!gunungId || opt.getAttribute('data-gunung') === gunungId) {
-            opt.style.display = 'block';
-        } else {
-            opt.style.display = 'none';
-        }
+        opt.style.display = (!gunungId || opt.getAttribute('data-gunung') === gunungId) ? 'block' : 'none';
     });
 }
+document.addEventListener('DOMContentLoaded', function() {
+    filterJalur();
 
-// Call once on load in case a value is already selected
-document.addEventListener('DOMContentLoaded', filterJalur);
+    // ── SweetAlert: Check-in ──────────────────────────────────────
+    document.querySelectorAll('.btn-confirm-checkin').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var name = this.dataset.name || 'pendaki ini';
+            var form = this.closest('form');
+            Swal.fire({
+                title: 'Konfirmasi Check-in',
+                html: '<b>' + name + '</b> akan dimulai sesi pendakiannya.<br><small class="text-muted">Tindakan ini tidak dapat dibatalkan.</small>',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#10b981',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: '<i class="fas fa-sign-in-alt me-1"></i> Ya, Check-in!',
+                cancelButtonText: 'Batal',
+                background: '#0f172a',
+                color: '#fff',
+            }).then(function(result) {
+                if (result.isConfirmed) form.submit();
+            });
+        });
+    });
+
+    // ── SweetAlert: Check-out ─────────────────────────────────────
+    document.querySelectorAll('.btn-confirm-checkout').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var name = this.dataset.name || 'pendaki ini';
+            var form = this.closest('form');
+            Swal.fire({
+                title: 'Konfirmasi Check-out',
+                html: '<b>' + name + '</b> telah turun dan keluar dari area pendakian?',
+                icon: 'success',
+                showCancelButton: true,
+                confirmButtonColor: '#f59e0b',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: '<i class="fas fa-sign-out-alt me-1"></i> Ya, Check-out!',
+                cancelButtonText: 'Batal',
+                background: '#0f172a',
+                color: '#fff',
+            }).then(function(result) {
+                if (result.isConfirmed) form.submit();
+            });
+        });
+    });
+});
 </script>
 @endsection

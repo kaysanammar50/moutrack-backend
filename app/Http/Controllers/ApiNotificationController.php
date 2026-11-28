@@ -35,6 +35,41 @@ class ApiNotificationController extends Controller
     }
 
     /**
+     * Get coordination messages (Admin to Hiker)
+     */
+    public function coordination(Request $request)
+    {
+        $userId = $request->user()->id_user;
+        $gunungId = $request->query('gunung_id');
+
+        // Get notifications sent specifically to this user or general to this mountain
+        $notifications = NotifikasiModel::where(function($q) use ($userId) {
+                $q->where('user_id', $userId)
+                  ->orWhereNull('user_id');
+            })
+            ->where('gunung_id', $gunungId)
+            ->where('type', 'admin_coord')
+            ->latest()
+            ->take(20)
+            ->get()
+            ->map(function ($n) {
+                return [
+                    'id' => $n->id,
+                    'judul' => $n->judul,
+                    'isi' => $n->isi,
+                    'type' => $n->type,
+                    'gunung_id' => $n->gunung_id,
+                    'created_at' => $n->created_at?->toIso8601String() ?? now()->toIso8601String(),
+                ];
+            });
+
+        return response()->json([
+            'success' => true,
+            'data' => $notifications
+        ]);
+    }
+
+    /**
      * Increment read count for a broadcast
      */
     public function markAsRead(Request $request, $id)

@@ -25,7 +25,7 @@ class Activity extends Model
     // Relasi ke model User (biar tahu siapa yang melakukan aksi)
     public function user()
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class, 'user_id', 'id_user');
     }
 
     // Akses deskripsi yang sudah diformat (misal untuk tampil di dashboard)

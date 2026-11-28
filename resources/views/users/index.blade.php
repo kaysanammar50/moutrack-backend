@@ -72,13 +72,7 @@
                                         <div class="small fw-normal opacity-75 mt-1">{{ $u->gunung->nama_gunung }}</div>
                                     @endif
                                 </button>
-                            @elseif($u->role == 'sar')
-                                <button class="btn btn-link p-0 text-decoration-none dropdown-toggle no-caret" data-bs-toggle="dropdown">
-                                    <span class="badge bg-warning text-dark"><i class="fas fa-life-ring me-1"></i> SAR</span>
-                                    @if($u->gunung)
-                                        <div class="small fw-normal opacity-75 mt-1">{{ $u->gunung->nama_gunung }}</div>
-                                    @endif
-                                </button>
+
                             @else
                                 <button class="btn btn-link p-0 text-decoration-none dropdown-toggle no-caret" data-bs-toggle="dropdown">
                                     <span class="badge bg-secondary bg-opacity-25 text-white-50 border border-secondary border-opacity-25">Member</span>
@@ -107,8 +101,7 @@
                                             @endforeach
                                         </select>
                                         <div class="d-flex gap-1">
-                                            <button type="submit" name="role" value="officer" class="btn btn-primary btn-sm flex-grow-1">Update Officer</button>
-                                            <button type="submit" name="role" value="sar" class="btn btn-warning btn-sm flex-grow-1">Update SAR</button>
+                                            <button type="submit" name="role" value="officer" class="btn btn-primary btn-sm w-100">Jadikan Petugas (Officer)</button>
                                         </div>
                                     </form>
                                 </li>

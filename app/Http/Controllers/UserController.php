@@ -39,21 +39,22 @@ class UserController extends Controller
         }
 
         $request->validate([
-            'role' => 'required|in:admin,officer,sar,user',
+            'role' => 'required|in:admin,officer,user',
             'gunung_id' => 'nullable|exists:gunungs,id'
         ]);
 
-        $data = ['role' => $request->role];
+        // 🛡️ FIX: 'role' tidak ada di $fillable, jadi harus di-set secara eksplisit
+        $user->role = $request->role;
         
-        // Jika role adalah officer atau sar, simpan gunung_id-nya
-        if (in_array($request->role, ['officer', 'sar'])) {
-            $data['gunung_id'] = $request->gunung_id;
+        // Jika role adalah officer, simpan gunung_id-nya
+        if ($request->role === 'officer') {
+            $user->gunung_id = $request->gunung_id;
         } else {
             // Jika dikembalikan ke admin atau user biasa, hapus penugasan gunungnya
-            $data['gunung_id'] = null;
+            $user->gunung_id = null;
         }
 
-        $user->update($data);
+        $user->save();
 
         $msg = 'Role user "' . $user->name . '" berhasil diubah menjadi ' . $request->role;
         if ($user->gunung_id) {
@@ -84,7 +85,7 @@ class UserController extends Controller
         
         // Ambil statistik - Gunakan id_user sesuai primary key User
         $stats = [
-            'climbs' => \App\Models\FavoriteModel::where('id_user', $user->id_user)->where('status', 'completed')->count(),
+            'climbs' => \App\Models\HikerManifest::where('user_id', $user->id_user)->where('status', 'completed')->count(),
             'reviews' => \App\Models\ReviewModel::where('user_id', $user->id_user)->count(),
             'contributions' => \App\Models\PhotoModel::where('user_id', $user->id_user)->count(),
         ];

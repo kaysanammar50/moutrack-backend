@@ -1,6 +1,6 @@
 @extends('layouts.user-portal')
 
-@section('title', 'Explore Mountains - Mountrack')
+@section('title', 'Jelajahi Gunung - Mountrack')
 
 @section('content')
 <!-- Page Header -->
@@ -12,11 +12,11 @@
         <div class="row align-items-center min-vh-25">
             <div class="col-md-8 text-white">
                 <span class="badge bg-warning text-dark fw-bold mb-3 px-3 py-2 rounded-pill text-uppercase letter-spacing-1">
-                    <i class="fas fa-compass me-1"></i> Discover
+                    <i class="fas fa-compass me-1"></i> Eksplorasi
                 </span>
-                <h1 class="display-3 fw-bold font-heading mb-3">Explore Mountains</h1>
+                <h1 class="display-3 fw-bold font-heading mb-3">Jelajahi Gunung</h1>
                 <p class="lead text-white-50 fw-light">
-                    Find your next adventure from {{ $mountains->total() }} majestic peaks across Indonesia.
+                    Temukan petualangan Anda berikutnya dari {{ $mountains->total() }} puncak eksotis di seluruh Indonesia.
                 </p>
             </div>
         </div>
@@ -32,9 +32,9 @@
                     <i class="fas fa-search text-secondary"></i>
                 </span>
                 <input type="text" name="search" class="form-control border-0" 
-                       placeholder="Search mountain name or location..." 
+                       placeholder="Cari nama gunung atau lokasi..." 
                        value="{{ $search ?? '' }}">
-                <button class="btn btn-primary px-5 fw-bold" style="background: var(--accent-emerald); color: #064e3b; border:none;" type="submit">SEARCH</button>
+                <button class="btn btn-primary px-5 fw-bold" style="background: var(--accent-emerald); color: #064e3b; border:none;" type="submit">CARI</button>
             </div>
         </form>
     </div>
@@ -61,7 +61,7 @@
                         <img src="{{ $photoUrl }}" 
                              alt="{{ $mountain->nama_gunung }}" 
                              class="mountain-img transition-transform duration-500"
-                             onerror="this.onerror=null; this.src='{{ asset('images/default-mountain.jpg') }}';">
+                             onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80';">
                         @else
                         <div class="mountain-img-placeholder">
                             <i class="fas fa-mountain fa-2x"></i>
@@ -74,7 +74,7 @@
                                 {{ $mountain->status == 'buka' ? 'OPEN' : 'CLOSED' }}
                             </span>
                             <span class="badge bg-white text-dark shadow-sm">
-                                <i class="fas fa-star text-warning me-1"></i> {{ $mountain->rating ?? 4.5 }}
+                                <i class="fas fa-star text-warning me-1"></i> {{ number_format($mountain->rating_avg ?? 0, 1) }}
                             </span>
                         </div>
                     </div>
@@ -118,10 +118,10 @@
             <div class="mb-4 text-muted opacity-25">
                 <i class="fas fa-mountain fa-6x"></i>
             </div>
-            <h3 class="fw-bold text-muted">No mountains found</h3>
-            <p class="text-muted">Try adjusting your search terms</p>
+            <h3 class="fw-bold text-muted">Gunung tidak ditemukan</h3>
+            <p class="text-muted">Coba sesuaikan kata kunci pencarian Anda</p>
             <a href="{{ route('user-portal.mountains') }}" class="btn btn-primary rounded-pill px-4">
-                View All Mountains
+                Lihat Semua Gunung
             </a>
         </div>
         @endif
@@ -131,10 +131,10 @@
 <!-- Bottom CTA -->
 <section class="py-5 bg-gradient-adventure position-relative overflow-hidden">
     <div class="container text-center text-white position-relative z-2">
-        <h2 class="display-5 fw-bold mb-3 font-heading">Don't See Your Mountain?</h2>
-        <p class="lead mb-4 text-white-50">Download the app to request new locations and contribute to the community maps.</p>
+        <h2 class="display-5 fw-bold mb-3 font-heading">Tidak Menemukan Gunung Anda?</h2>
+        <p class="lead mb-4 text-white-50">Unduh aplikasi untuk mengajukan lokasi baru dan berkontribusi pada peta komunitas.</p>
         <a href="{{ route('user-portal.download') }}" class="btn btn-white text-primary fw-bold btn-lg px-5 rounded-pill shadow-lg">
-            <i class="fab fa-google-play me-2"></i> Download App
+            <i class="fab fa-google-play me-2"></i> Unduh Aplikasi
         </a>
     </div>
 </section>

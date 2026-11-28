@@ -286,7 +286,7 @@
             </button>
             
             <div class="register-footer">
-                Belum terdaftar? <a href="{{ route('register') }}" class="btn-link">Hubungkan Akun</a>
+                Akun pendaki? <a href="{{ route('user-portal.download') }}" class="btn-link">Unduh Aplikasi Mountrack</a>
             </div>
         </form>
     </div>

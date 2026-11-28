@@ -87,13 +87,14 @@ class BroadcastController extends Controller
             $topic = 'gunung_' . $request->target;
         }
 
-        SendBroadcastNotificationJob::dispatch(
+        // Sync call instead of Job for presentation stability
+        (new \App\Jobs\SendBroadcastNotificationJob(
             topic: $topic,
             title: $judul,
             body: $request->isi,
             type: (string) ($request->type ?? 'info'),
             target: (string) $request->target
-        );
+        ))->handle();
 
         return redirect('/broadcast')->with('success', "Broadcast tersimpan. Push notification dijadwalkan ke topic {$topic}.");
     }

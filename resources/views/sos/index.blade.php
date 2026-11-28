@@ -5,26 +5,44 @@
     <!-- Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="text-white fw-bold mb-0">Emergency Response Center</h2>
-            <p class="text-muted">Real-time SOS Dispatch & Operation Management</p>
+            <h2 class="text-white fw-bold mb-1">{{ __('dashboard.nav.rescue_command_hub') }}</h2>
+            <p class="text-muted mb-0">{{ __('dashboard.live_monitor.subtitle') }}</p>
         </div>
         <div class="d-flex gap-2 align-items-center">
             <span class="badge bg-danger pulse-danger d-none d-flex align-items-center me-2" id="liveSosIndicator">
                 <i class="fas fa-broadcast-tower me-2"></i> LIVE PENDING
             </span>
-            <button type="button" class="btn btn-dark border-secondary" id="enableAlarmSoundBtn" title="Enable alarm sound">
-                <i class="fas fa-volume-up me-2"></i>Enable Alarm
+            <button type="button" class="btn btn-dark border-secondary btn-sm" id="enableAlarmSoundBtn" title="Enable alarm sound">
+                <i class="fas fa-volume-up me-2"></i>Alarm
             </button>
-            <button type="button" class="btn btn-outline-warning" id="muteAlarmBtn" title="Mute alarm" disabled>
+            <button type="button" class="btn btn-outline-warning btn-sm" id="muteAlarmBtn" title="Mute alarm" disabled>
                 <i class="fas fa-volume-mute me-2"></i>Mute
             </button>
-            <audio id="sosAlarmAudio" preload="auto" loop>
-                <source src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" type="audio/ogg">
-                <source src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" type="audio/ogg">
-            </audio>
-            <button class="btn btn-primary" onclick="location.reload()"><i class="fas fa-sync-alt me-2"></i>Refresh</button>
+            <button class="btn btn-primary btn-sm" onclick="location.reload()"><i class="fas fa-sync-alt me-2"></i>Refresh</button>
         </div>
     </div>
+
+    <!-- TACTICAL RESCUE TABS -->
+    <ul class="nav nav-tabs border-secondary mb-4" id="rescueHubTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <a class="nav-link active bg-transparent border-0 border-bottom border-danger border-3 fw-bold text-danger" href="{{ url('/sos-center') }}">
+                <i class="fas fa-satellite-dish me-2"></i>{{ __('dashboard.nav.sos_center') }}
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link bg-transparent border-0 text-white-50" href="{{ url('/kontak') }}">
+                <i class="fas fa-phone-alt me-2"></i>{{ __('dashboard.nav.emergency_contacts') }}
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link bg-transparent border-0 text-white-50" href="{{ url('/emergency-toolkit') }}">
+                <i class="fas fa-toolbox me-2"></i>{{ __('dashboard.nav.emergency_toolkit') }}
+            </a>
+        </li>
+    </ul>
+
+    <!-- SOS FLASH OVERLAY -->
+    <div id="sosFlashOverlay" style="position: fixed; inset: 0; z-index: 9999; background: rgba(220,38,38,0.0); pointer-events: none; transition: background 0.1s;"></div>
 
     <!-- Stats Row -->
     <div class="row g-4 mb-4">
@@ -112,6 +130,12 @@
                                 <div class="font-monospace text-info small">{{ number_format($sos->latitude, 5) }}, {{ number_format($sos->longitude, 5) }}</div>
                                 @if($sos->altitude)
                                     <small class="text-white-50"><i class="fas fa-arrow-up me-1"></i>{{ $sos->altitude }}m Elev</small>
+                                @endif
+                                @if($sos->audio_note)
+                                    <br>
+                                    <button class="btn btn-sm btn-outline-warning mt-1" onclick="playSosAudio('{{ Storage::url($sos->audio_note) }}', this)">
+                                        <i class="fas fa-play me-1"></i> Rekaman
+                                    </button>
                                 @endif
                             </td>
                             <td>
@@ -240,11 +264,92 @@
         var alarmEnabled = localStorage.getItem('mountrack_alarm_enabled') === '1';
         var alarmMuted = false;
         var pendingSeen = new Set();
-        var sosAlarmAudio = document.getElementById('sosAlarmAudio');
         var enableAlarmSoundBtn = document.getElementById('enableAlarmSoundBtn');
         var muteAlarmBtn = document.getElementById('muteAlarmBtn');
         var liveSosIndicator = document.getElementById('liveSosIndicator');
+        var flashOverlay = document.getElementById('sosFlashOverlay');
 
+        // ── WEB AUDIO API ALARM (no external files needed) ─────────────────
+        var audioCtx = null;
+        var alarmNodes = [];
+        var alarmInterval = null;
+
+        function getAudioCtx() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            return audioCtx;
+        }
+
+        function playBeep(frequency, duration, startTime) {
+            try {
+                var ctx = getAudioCtx();
+                var oscillator = ctx.createOscillator();
+                var gainNode = ctx.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(ctx.destination);
+
+                oscillator.type = 'sawtooth'; // harsh, attention-grabbing
+                oscillator.frequency.setValueAtTime(frequency, startTime);
+
+                // Sharp attack, fast decay
+                gainNode.gain.setValueAtTime(0, startTime);
+                gainNode.gain.linearRampToValueAtTime(1.0, startTime + 0.02);
+                gainNode.gain.linearRampToValueAtTime(0.8, startTime + duration * 0.5);
+                gainNode.gain.linearRampToValueAtTime(0, startTime + duration);
+
+                oscillator.start(startTime);
+                oscillator.stop(startTime + duration);
+                alarmNodes.push(oscillator);
+            } catch(e) {}
+        }
+
+        function playSirenCycle() {
+            try {
+                var ctx = getAudioCtx();
+                var now = ctx.currentTime;
+                // Pattern: HIGH-HIGH-LOW-LOW (like emergency siren)
+                playBeep(1100, 0.18, now);
+                playBeep(1100, 0.18, now + 0.2);
+                playBeep(700,  0.18, now + 0.45);
+                playBeep(700,  0.18, now + 0.65);
+            } catch(e) {}
+        }
+
+        function startAlarm() {
+            if (!alarmEnabled || alarmMuted) return;
+            stopAlarm(); // clear any existing
+            try {
+                playSirenCycle();
+                alarmInterval = setInterval(function() {
+                    if (!alarmMuted) playSirenCycle();
+                }, 1000);
+            } catch(e) {}
+        }
+
+        function stopAlarm() {
+            if (alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
+            alarmNodes.forEach(function(n) { try { n.stop(); } catch(e){} });
+            alarmNodes = [];
+        }
+
+        // ── FLASH OVERLAY ─────────────────────────────────────────────────
+        var flashTimeout = null;
+        function triggerFlash() {
+            if (!flashOverlay) return;
+            var count = 0;
+            function flash() {
+                if (count >= 8) { flashOverlay.style.background = 'rgba(220,38,38,0)'; return; }
+                flashOverlay.style.background = (count % 2 === 0)
+                    ? 'rgba(220,38,38,0.45)'
+                    : 'rgba(220,38,38,0)';
+                count++;
+                flashTimeout = setTimeout(flash, 180);
+            }
+            if (flashTimeout) clearTimeout(flashTimeout);
+            flash();
+        }
+
+        // ── ALARM BUTTON LOGIC ────────────────────────────────────────────
         function updateAlarmButtons() {
             if (alarmEnabled) {
                 enableAlarmSoundBtn.classList.remove('btn-dark');
@@ -259,28 +364,18 @@
             }
         }
 
-        function stopAlarm() {
-            try { sosAlarmAudio.pause(); sosAlarmAudio.currentTime = 0; } catch (e) {}
-        }
-
-        function playAlarm() {
-            if (!alarmEnabled || alarmMuted) return;
-            try {
-                sosAlarmAudio.currentTime = 0;
-                sosAlarmAudio.play();
-            } catch (e) {}
-        }
-
         enableAlarmSoundBtn.addEventListener('click', async function() {
+            alarmEnabled = true;
+            alarmMuted = false;
+            localStorage.setItem('mountrack_alarm_enabled', '1');
+            updateAlarmButtons();
+            // Unlock AudioContext with a user gesture
             try {
-                alarmEnabled = true;
-                alarmMuted = false;
-                localStorage.setItem('mountrack_alarm_enabled', '1');
-                updateAlarmButtons();
-                await sosAlarmAudio.play();
-                sosAlarmAudio.pause();
-                sosAlarmAudio.currentTime = 0;
-            } catch (e) {}
+                var ctx = getAudioCtx();
+                if (ctx.state === 'suspended') await ctx.resume();
+                // Play a short test beep to confirm it works
+                playBeep(880, 0.12, ctx.currentTime);
+            } catch(e) {}
         });
 
         muteAlarmBtn.addEventListener('click', function() {
@@ -290,6 +385,7 @@
 
         updateAlarmButtons();
 
+        // ── POLL SOS DATA ──────────────────────────────────────────────────
         var initialLoad = true;
         function refreshSos() {
             fetch('/monitoring/sos-data')
@@ -303,6 +399,7 @@
                         liveSosIndicator.classList.remove('d-none');
                     } else {
                         liveSosIndicator.classList.add('d-none');
+                        stopAlarm();
                     }
 
                     var hasNewPending = false;
@@ -310,33 +407,48 @@
                         var key = String(s.id);
                         if (!pendingSeen.has(key)) {
                             pendingSeen.add(key);
-                            if (!initialLoad) {
-                                hasNewPending = true;
-                            }
+                            if (!initialLoad) hasNewPending = true;
                         }
                     });
 
                     if (hasNewPending) {
                         alarmMuted = false;
-                        playAlarm();
-                        // Only reload if we are NOT in the middle of a modal interaction
-                        var isModalOpen = !!document.querySelector('.modal.show');
-                        if (!isModalOpen) {
-                            setTimeout(() => location.reload(), 1500); 
-                        }
+                        startAlarm();
+                        triggerFlash();
                     }
 
-                    if (pendingNow.length === 0) {
-                        stopAlarm();
-                    }
                     initialLoad = false;
                 })
                 .catch(() => {});
         }
 
-        setInterval(refreshSos, 5000);
+        // Increase polling frequency for critical safety (2s)
+        setInterval(refreshSos, 2000);
         refreshSos();
     });
+
+    function playSosAudio(url, btn) {
+        var audio = new Audio(url);
+        audio.onended = function() {
+            btn.innerHTML = '<i class="fas fa-play me-1"></i> Rekaman';
+            btn.disabled = false;
+        };
+        audio.onerror = function() {
+            btn.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i> Gagal';
+            btn.disabled = false;
+            setTimeout(function() {
+                btn.innerHTML = '<i class="fas fa-play me-1"></i> Rekaman';
+            }, 3000);
+        };
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Memutar...';
+        btn.disabled = true;
+        audio.play().then(function() {
+            btn.innerHTML = '<i class="fas fa-stop me-1"></i> Stop';
+            btn.onclick = function() { audio.pause(); audio.currentTime = 0; btn.innerHTML = '<i class="fas fa-play me-1"></i> Rekaman'; btn.disabled = false; btn.onclick = function() { playSosAudio(url, btn); }; };
+        }).catch(function() {
+            btn.innerHTML = '<i class="fas fa-play me-1"></i> Rekaman';
+            btn.disabled = false;
+        });
+    }
 </script>
 @endsection
-

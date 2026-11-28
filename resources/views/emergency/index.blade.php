@@ -1,21 +1,40 @@
 @extends('layouts.adventure')
 
 @section('content')
-<div class="row mb-5 align-items-end">
-    <div class="col-md-8">
-        <h6 class="text-safety-orange text-uppercase fw-bold ls-1 mb-2">Safety First</h6>
-        <h1 class="display-5 fw-bold text-white mb-0">Emergency Toolkit</h1>
-        <p class="text-white-50 mt-2">Kelola panduan keselamatan dan prosedur darurat untuk pendaki.</p>
+<div class="container-fluid p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="text-white fw-bold mb-1">{{ __('dashboard.nav.rescue_command_hub') }}</h2>
+            <p class="text-muted mb-0">{{ __('dashboard.live_monitor.subtitle') }}</p>
+        </div>
+        <div class="text-md-end">
+            <button type="button" class="btn btn-outline-info border-secondary btn-sm me-2" data-bs-toggle="modal" data-bs-target="#importModal">
+                <i class="fas fa-file-import me-2"></i> Import CSV
+            </button>
+            <a href="{{ url('/emergency-toolkit/create') }}" class="btn btn-danger fw-bold btn-sm">
+                <i class="fas fa-plus me-2"></i> {{ __('dashboard.nav.emergency_toolkit') }}
+            </a>
+        </div>
     </div>
-    <div class="col-md-4 text-md-end">
-        <button type="button" class="btn btn-outline-info border-secondary me-2" data-bs-toggle="modal" data-bs-target="#importModal">
-            <i class="fas fa-file-import me-2"></i> Import CSV
-        </button>
-        <a href="{{ url('/emergency-toolkit/create') }}" class="btn btn-primary bg-safety-orange border-0">
-            <i class="fas fa-plus me-2"></i> Tambah Panduan
-        </a>
-    </div>
-</div>
+
+    <!-- TACTICAL RESCUE TABS -->
+    <ul class="nav nav-tabs border-secondary mb-4" id="rescueHubTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <a class="nav-link bg-transparent border-0 text-white-50" href="{{ url('/sos-center') }}">
+                <i class="fas fa-satellite-dish me-2"></i>{{ __('dashboard.nav.sos_center') }}
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link bg-transparent border-0 text-white-50" href="{{ url('/kontak') }}">
+                <i class="fas fa-phone-alt me-2"></i>{{ __('dashboard.nav.emergency_contacts') }}
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link active bg-transparent border-0 border-bottom border-danger border-3 fw-bold text-danger" href="{{ url('/emergency-toolkit') }}">
+                <i class="fas fa-toolbox me-2"></i>{{ __('dashboard.nav.emergency_toolkit') }}
+            </a>
+        </li>
+    </ul>
 
 <div class="row">
     <div class="col-12">
@@ -97,6 +116,7 @@
                 </div>
             </form>
         </div>
+    </div>
     </div>
 </div>
 @endsection

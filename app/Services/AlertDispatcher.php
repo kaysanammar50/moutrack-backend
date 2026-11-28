@@ -188,7 +188,7 @@ class AlertDispatcher
                     ->withNotification($notification)
                     ->withData([
                         'type' => 'sar_escalation',
-                        'hiker_id' => (string)$userId,
+                        'user_id' => (string)$userId,
                         'hiker_name' => $user->name,
                         'reason' => $reason,
                         'priority' => '1'
@@ -206,6 +206,94 @@ class AlertDispatcher
             'hiker_name' => $user->name,
             'reason' => $reason
         ]);
+
+        return true;
+    }
+
+    /**
+     * Notify officers that a NEW BOOKING/manifest was submitted (not started yet).
+     * Different from check-in — hiker hasn't left yet, just registered.
+     */
+    public function notifyOfficerOfNewBooking($userId, $gunungId, $bookingCode)
+    {
+        if (!$this->isMessagingReady()) {
+            return false;
+        }
+
+        $user = User::find($userId);
+        if (!$user) return false;
+
+        $officers = User::whereIn('role', ['sar', 'officer'])
+            ->where('gunung_id', $gunungId)
+            ->whereNotNull('fcm_token')
+            ->get();
+
+        foreach ($officers as $officer) {
+            try {
+                $notification = Notification::create(
+                    '📋 BOOKING MANIFEST BARU',
+                    "{$user->name} mendaftar pendakian. Kode: {$bookingCode}. Verifikasi di pos keberangkatan."
+                );
+
+                $fcmMessage = CloudMessage::withTarget('token', $officer->fcm_token)
+                    ->withNotification($notification)
+                    ->withData([
+                        'type'         => 'new_booking',
+                        'user_id'      => (string) $userId,
+                        'hiker_name'   => $user->name,
+                        'gunung_id'    => (string) $gunungId,
+                        'booking_code' => $bookingCode,
+                    ]);
+
+                $this->messaging->send($fcmMessage);
+            } catch (\Exception $e) {
+                Log::error("New booking notification failed for officer {$officer->id_user}: " . $e->getMessage());
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Notify officers that a hiker has checked in (started hiking).
+     * Called by officer dashboard when verifying at the physical POS.
+     */
+    public function notifyOfficerOfCheckIn($userId, $gunungId)
+    {
+        if (!$this->isMessagingReady()) {
+            return false;
+        }
+
+        $user = User::find($userId);
+        if (!$user) return false;
+
+        $officers = User::whereIn('role', ['sar', 'officer'])
+            ->where('gunung_id', $gunungId)
+            ->whereNotNull('fcm_token')
+            ->get();
+
+        foreach ($officers as $officer) {
+            try {
+                $notification = Notification::create(
+                    '📍 PENDAKI MULAI (CHECK-IN)',
+                    "Hiker {$user->name} baru saja memulai pendakian. Cek manifes di dashboard."
+                );
+
+                $message = CloudMessage::withTarget('token', $officer->fcm_token)
+                    ->withNotification($notification)
+                    ->withData([
+                        'type' => 'hiker_checkin',
+                        'user_id' => (string)$userId,
+                        'hiker_name' => $user->name,
+                        'gunung_id' => (string)$gunungId
+                    ]);
+
+                $this->messaging->send($message);
+
+            } catch (\Exception $e) {
+                Log::error("Check-in notification failed for officer {$officer->id_user}: " . $e->getMessage());
+            }
+        }
 
         return true;
     }

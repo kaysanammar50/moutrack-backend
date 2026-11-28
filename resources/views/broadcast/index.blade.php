@@ -105,21 +105,21 @@
                                         </div>
                                         <div class="text-white-50 small text-truncate" style="max-width: 350px;">{{ $h->isi }}</div>
                                     </td>
-                                    <td>
-                                        <div class="text-white small mb-0">{{ $h->created_at->format('M d, Y') }}</div>
-                                        <div class="text-white-50" style="font-size: 10px;">{{ $h->created_at->format('H:i') }} ({{ $h->created_at->diffForHumans() }})</div>
-                                    </td>
                                     <td class="text-center">
                                         <div class="d-flex flex-column align-items-center">
                                             <span class="text-emerald fw-bold mb-0" style="font-size: 1.1rem;">{{ $h->read_count }}</span>
                                             <span class="text-white-50" style="font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px;">Readers</span>
                                         </div>
                                     </td>
+                                    <td>
+                                        <div class="text-white small mb-0">{{ $h->created_at->format('M d, Y') }}</div>
+                                        <div class="text-white-50" style="font-size: 10px;">{{ $h->created_at->format('H:i') }} ({{ $h->created_at->diffForHumans() }})</div>
+                                    </td>
                                     <td class="text-end pe-4">
-                                        <form action="{{ url('/broadcast/'.$h->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Archive transmission record?')">
+                                        <form action="{{ url('/broadcast/'.$h->id) }}" method="POST" class="d-inline broadcast-delete-form" data-title="{{ $h->judul }}">
                                             @csrf
                                             @method('DELETE')
-                                            <button class="btn btn-sm btn-outline-danger border-0">
+                                            <button type="button" class="btn btn-sm btn-outline-danger border-0 btn-broadcast-delete">
                                                 <i class="fas fa-trash"></i>
                                             </button>
                                         </form>
@@ -127,7 +127,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="4" class="text-center py-5">
+                                    <td colspan="5" class="text-center py-5">
                                         <div class="opacity-25">
                                             <i class="fas fa-terminal fa-3x mb-3"></i>
                                             <h4 class="fw-bold">READY FOR TRANSMISSION</h4>
@@ -155,4 +155,29 @@
     }
     .ls-1 { letter-spacing: 1px; }
 </style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.btn-broadcast-delete').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var form = this.closest('form');
+            var title = form.dataset.title || 'siaran ini';
+            Swal.fire({
+                title: 'Hapus Riwayat Siaran?',
+                html: 'Record <b>"' + title + '"</b> akan dihapus permanen dari registry.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: '<i class="fas fa-trash me-1"></i> Ya, Hapus!',
+                cancelButtonText: 'Batal',
+                background: '#0f172a',
+                color: '#fff',
+            }).then(function(result) {
+                if (result.isConfirmed) form.submit();
+            });
+        });
+    });
+});
+</script>
 @endsection

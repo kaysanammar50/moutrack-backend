@@ -20,9 +20,12 @@ class ApiKontakDaruratController extends Controller
     // Kontak darurat per gunung
     public function byGunung($gunung_id)
     {
-        return response()->json(
-            KontakDaruratModel::where('gunung_id', $gunung_id)->get()
-        );
+        $kontak = KontakDaruratModel::where('gunung_id', $gunung_id)->get();
+        return response()->json([
+            'success' => true,
+            'message' => 'Data kontak darurat berhasil diambil',
+            'data' => $kontak
+        ]);
     }
 
     // Tambah kontak darurat

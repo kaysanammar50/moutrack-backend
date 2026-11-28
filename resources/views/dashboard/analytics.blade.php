@@ -7,60 +7,123 @@
         <div>
             <h2 class="text-white fw-bold mb-0">{{ __('dashboard.analytics.title') }}</h2>
             <p class="text-muted">{{ __('dashboard.analytics.subtitle') }}</p>
+            <div class="small text-white-50">
+                {{ __('dashboard.analytics.scope') }}: <span class="text-white fw-semibold">{{ $selectedGunungId ? optional($availableGunungs->firstWhere('id', $selectedGunungId))->nama_gunung : 'Semua gunung' }}</span>
+                @if($assignedGunungId)
+                    <span class="badge bg-info bg-opacity-25 text-info ms-2">{{ __('dashboard.analytics.auto_scoped') }}</span>
+                @endif
+            </div>
         </div>
         <div class="d-flex gap-2">
-            <button class="btn btn-dark border-secondary"><i class="fas fa-filter me-2"></i>{{ __('dashboard.analytics.filter') }}</button>
-            <button class="btn btn-primary"><i class="fas fa-download me-2"></i>{{ __('dashboard.analytics.export_report') }}</button>
+            <form action="{{ route('dashboard.analytics') }}" method="GET" class="d-flex gap-2">
+                <select name="gunung_id" class="form-select bg-dark text-white border-secondary" {{ $assignedGunungId ? 'disabled' : '' }}>
+                    <option value="">Semua gunung</option>
+                    @foreach($availableGunungs as $gunung)
+                        <option value="{{ $gunung->id }}" {{ (string) $selectedGunungId === (string) $gunung->id ? 'selected' : '' }}>{{ $gunung->nama_gunung }}</option>
+                    @endforeach
+                </select>
+                @if($assignedGunungId)
+                    <input type="hidden" name="gunung_id" value="{{ $assignedGunungId }}">
+                @endif
+                <button class="btn btn-dark border-secondary" type="submit"><i class="fas fa-filter me-2"></i>{{ __('dashboard.analytics.filter') }}</button>
+            </form>
+            <a href="{{ route('dashboard.analytics.export', ['gunung_id' => $selectedGunungId]) }}" class="btn btn-primary"><i class="fas fa-download me-2"></i>{{ __('dashboard.analytics.export_report') }}</a>
         </div>
     </div>
 
-    <!-- Key Metrics Cards -->
+    <!-- 🏆 PREMIUM METRICS HUB -->
     <div class="row g-4 mb-5">
-        <div class="col-md-3">
-            <div class="card h-100 border-0" style="background: linear-gradient(135deg, rgba(239,68,68,0.15), rgba(15,23,42,0.9)); border: 1px solid rgba(239,68,68,0.3) !important; box-shadow: 0 4px 20px rgba(239,68,68,0.15);">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between mb-3">
-                        <small class="text-white-50 text-uppercase fw-bold">{{ __('dashboard.analytics.incident_rate') }}</small>
-                        <i class="fas fa-chart-line text-danger p-2 bg-danger bg-opacity-10 rounded"></i>
+        <!-- Main Priority: Active Operations -->
+        <div class="col-lg-4">
+            <div class="card h-100 border-0 shadow-lg overflow-hidden tactical-card" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border: 2px solid rgba(16,185,129,0.3) !important; border-radius: 24px;">
+                <div class="card-body p-4 position-relative">
+                    <div class="position-absolute top-0 end-0 m-3 opacity-10">
+                        <i class="fas fa-hiking fa-6x text-emerald"></i>
                     </div>
-                    <h3 class="text-white fw-bold mb-1">{{ $incidentRate }}%</h3>
-                    <div class="text-{{ $incidentRate > 5 ? 'danger' : 'success' }} small"><i class="fas fa-chart-bar me-1"></i> Based on active SOS</div>
+                    <h6 class="text-emerald text-uppercase fw-black ls-2 mb-4" style="font-size: 0.8rem; letter-spacing: 2px;">
+                        <i class="fas fa-satellite-dish me-2 animate-pulse"></i>{{ __('dashboard.analytics.live_operations') }}
+                    </h6>
+                    <div class="d-flex align-items-end mb-2">
+                        <h1 class="display-3 text-white fw-black mb-0" style="text-shadow: 0 0 20px rgba(16,185,129,0.4);">{{ number_format($activeHikersCount) }}</h1>
+                        <span class="text-emerald ms-2 mb-3 small fw-bold"><i class="fas fa-user-check me-1"></i>{{ __('dashboard.analytics.active') }}</span>
+                    </div>
+                    <p class="text-white-50 mb-0 fw-medium">{{ __('dashboard.analytics.hikers_manifest_desc') }}</p>
+                    
+                    <div class="mt-4 pt-4 border-top border-white border-opacity-10 d-flex gap-3">
+                         <div class="p-3 rounded-4 flex-grow-1 border border-white border-opacity-10 shadow-inner" style="background: rgba(255,255,255,0.05);">
+                            <small class="d-block text-white-50 mb-1 fw-bold" style="font-size: 0.65rem; letter-spacing: 1px;">{{ __('dashboard.analytics.incident_rate') }}</small>
+                            <span class="text-danger fw-black" style="font-size: 1.4rem; text-shadow: 0 0 10px rgba(239,68,68,0.3);">{{ number_format((float)$incidentRate, 1) }}%</span>
+                         </div>
+                         <div class="p-3 rounded-4 flex-grow-1 border border-white border-opacity-10 shadow-inner" style="background: rgba(255,255,255,0.05);">
+                            <small class="d-block text-white-50 mb-1 fw-bold" style="font-size: 0.65rem; letter-spacing: 1px;">{{ __('dashboard.analytics.sar_response') }}</small>
+                            <span class="text-warning fw-black" style="font-size: 1.4rem; text-shadow: 0 0 10px rgba(245,158,11,0.3);">{{ number_format((float)$avgResponseTime, 1) }}m</span>
+                         </div>
+                    </div>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card h-100 border-0" style="background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(15,23,42,0.9)); border: 1px solid rgba(245,158,11,0.3) !important; box-shadow: 0 4px 20px rgba(245,158,11,0.15);">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between mb-3">
-                        <small class="text-white-50 text-uppercase fw-bold">{{ __('dashboard.analytics.avg_response_time') }}</small>
-                        <i class="fas fa-stopwatch text-warning p-2 bg-warning bg-opacity-10 rounded"></i>
+
+        <!-- Secondary metrics in a neat grid -->
+        <div class="col-lg-8">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm overflow-hidden tactical-card" style="background: rgba(15,23,42,0.8); backdrop-filter: blur(12px); border: 2px solid rgba(16,185,129,0.2) !important; border-radius: 24px;">
+                        <div class="card-body p-4 d-flex align-items-center">
+                            <div class="rounded-4 bg-emerald bg-opacity-10 p-4 me-3 border border-emerald border-opacity-20 shadow-glow-emerald">
+                                <i class="fas fa-shield-check text-emerald fa-3x"></i>
+                            </div>
+                            <div>
+                                <h6 class="text-white-50 small fw-black mb-1 text-uppercase ls-2">{{ __('dashboard.analytics.safe_returns') }}</h6>
+                                <h2 class="text-white fw-black mb-0" style="font-size: 2.2rem;">{{ number_format($safeReturns, 1) }}%</h2>
+                                <span class="badge bg-emerald bg-opacity-10 text-emerald border border-emerald border-opacity-20 mt-1">
+                                    <i class="fas fa-check-double me-1"></i>{{ __('dashboard.analytics.verified_protocol') }}
+                                </span>
+                            </div>
+                        </div>
                     </div>
-                    <h3 class="text-white fw-bold mb-1">{{ $avgResponseTime }}m</h3>
-                    <div class="text-info small"><i class="fas fa-clock me-1"></i> SAR response avg</div>
                 </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card h-100 border-0" style="background: linear-gradient(135deg, rgba(16,185,129,0.15), rgba(15,23,42,0.9)); border: 1px solid rgba(16,185,129,0.3) !important; box-shadow: 0 4px 20px rgba(16,185,129,0.15);">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between mb-3">
-                        <small class="text-white-50 text-uppercase fw-bold">{{ __('dashboard.analytics.safe_returns') }}</small>
-                        <i class="fas fa-check-circle text-success p-2 bg-success bg-opacity-10 rounded"></i>
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm overflow-hidden tactical-card" style="background: rgba(15,23,42,0.8); backdrop-filter: blur(12px); border: 2px solid rgba(129,140,248,0.2) !important; border-radius: 24px;">
+                        <div class="card-body p-4 d-flex align-items-center">
+                            <div class="rounded-4 bg-indigo bg-opacity-10 p-4 me-3 border border-indigo border-opacity-20 shadow-glow-indigo">
+                                <i class="fas fa-mountain-peaks text-indigo fa-3x" style="color: #818cf8;"></i>
+                            </div>
+                            <div>
+                                <h6 class="text-white-50 small fw-black mb-1 text-uppercase ls-2">{{ __('dashboard.analytics.summit_success') }}</h6>
+                                <h2 class="text-white fw-black mb-0" style="font-size: 2.2rem;">{{ $summitRate }}%</h2>
+                                <div class="d-flex align-items-center mt-1">
+                                    <span class="text-indigo-light small fw-bold">{{ $summitCount }} {{ __('dashboard.analytics.hikers_reached_peak') }}</span>
+                                    <button class="btn btn-link btn-sm text-indigo p-0 ms-2 text-decoration-none fw-black" data-bs-toggle="modal" data-bs-target="#summitModal">
+                                        DETIL <i class="fas fa-arrow-right ms-1" style="font-size: 0.7rem;"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <h3 class="text-white fw-bold mb-1">{{ number_format($safeReturns, 1) }}%</h3>
-                    <div class="text-success small"><i class="fas fa-shield-alt me-1"></i> Operational goal: 100%</div>
                 </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card h-100 border-0" style="background: linear-gradient(135deg, rgba(59,130,246,0.15), rgba(15,23,42,0.9)); border: 1px solid rgba(59,130,246,0.3) !important; box-shadow: 0 4px 20px rgba(59,130,246,0.15);">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between mb-3">
-                        <small class="text-white-50 text-uppercase fw-bold">{{ __('dashboard.analytics.active_hikers') }}</small>
-                        <i class="fas fa-users text-info p-2 bg-info bg-opacity-10 rounded"></i>
+                
+                <!-- Weather & System Status -->
+                <div class="col-12">
+                    <div class="card border-0 bg-dark bg-opacity-50" style="border: 1px solid rgba(255,255,255,0.05) !important; border-radius: 20px;">
+                        <div class="card-body px-4 py-3 d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="badge bg-{{ $weatherSeverity > 40 ? 'warning' : 'success' }} p-2 rounded-circle"><i class="fas fa-wind"></i></span>
+                                <div>
+                                    <small class="text-white-50 d-block" style="font-size: 0.7rem;">{{ __('dashboard.analytics.system_integrity') }}</small>
+                                    <span class="text-white small fw-bold">{{ __('dashboard.analytics.all_signals_synced') }}</span>
+                                </div>
+                            </div>
+                            <div class="vr bg-white bg-opacity-10 mx-3"></div>
+                            <div class="flex-grow-1 mx-3">
+                                <div class="progress" style="height: 6px; background: rgba(255,255,255,0.05);">
+                                    <div class="progress-bar bg-info shadow-glow" style="width: 94%;"></div>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 px-3 py-1">{{ __('dashboard.analytics.stable') }}</span>
+                            </div>
+                        </div>
                     </div>
-                    <h3 class="text-white fw-bold mb-1">{{ number_format($activeHikersCount) }}</h3>
-                    <div class="text-info small"><i class="fas fa-satellite me-1"></i> Real-time tracking active</div>
                 </div>
             </div>
         </div>
@@ -74,11 +137,15 @@
                 <div class="card-header border-0 bg-transparent d-flex justify-content-between align-items-center" style="border-bottom: 1px solid rgba(255,255,255,0.06) !important;">
                     <div>
                         <h5 class="text-white mb-0 fw-bold">{{ __('dashboard.analytics.incident_breakdown') }}</h5>
-                        <small class="text-white-50">Last 30 Days · Auto-refreshed</small>
+                        <small class="text-white-50">{{ __('dashboard.analytics.last_30_days') }} · {{ __('dashboard.analytics.auto_refreshed') }}</small>
                     </div>
-                    <span class="badge bg-info bg-opacity-20 text-info border border-info border-opacity-25" style="font-size:0.65rem;">LIVE</span>
+                    <span class="badge bg-info bg-opacity-20 text-info border border-info border-opacity-25" style="font-size:0.65rem;">{{ __('dashboard.analytics.live') }}</span>
                 </div>
                 <div class="card-body">
+                    <div class="d-flex gap-3 mb-3 small opacity-75">
+                        <span class="text-white"><i class="fas fa-circle text-info me-1" style="font-size: 8px;"></i> Kondisi Saat Ini (Patokan)</span>
+                        <span class="text-white"><i class="fas fa-circle text-danger me-1" style="font-size: 8px;"></i> Zona Bahaya</span>
+                    </div>
                     <div style="height: 300px;">
                         <canvas id="incidentChart"></canvas>
                     </div>
@@ -149,7 +216,7 @@
                     @else
                         <div class="alert alert-success border-0 bg-opacity-10 mb-0 mt-4 d-flex align-items-start gap-2" style="border-radius:8px;">
                             <i class="fas fa-check-circle mt-1"></i>
-                            <small>AI Prediction: All hikers in safe parameters. System: Optimal.</small>
+                            <small>{{ __('dashboard.analytics.ai_prediction_safe') }}</small>
                         </div>
                     @endif
 
@@ -159,9 +226,9 @@
                         <table class="table table-dark table-sm border-0 small" style="--bs-table-bg: transparent;">
                             <thead>
                                 <tr class="text-white-50">
-                                    <th class="border-0">Mountain</th>
-                                    <th class="border-0">Status</th>
-                                    <th class="border-0">Temp</th>
+                                    <th class="border-0">{{ __('dashboard.analytics.mountain') ?? 'Gunung' }}</th>
+                                    <th class="border-0">{{ __('dashboard.analytics.status') ?? 'Status' }}</th>
+                                    <th class="border-0">{{ __('dashboard.analytics.temp') ?? 'Suhu' }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -176,10 +243,61 @@
                                     <td class="border-0 py-2">{{ round($data['temp']) }}°C</td>
                                 </tr>
                                 @empty
-                                <tr><td colspan="3" class="text-center text-muted py-3">No active mountains</td></tr>
+                                <tr><td colspan="3" class="text-center text-muted py-3">Tidak ada gunung aktif</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
+                    </div>
+
+                    <!-- Actionable Intelligence (NEW) -->
+                    <div class="mt-4 pt-3" style="border-top: 1px solid rgba(255,255,255,0.08);">
+                        <h6 class="text-warning text-uppercase fw-bold mb-3 small">
+                            <i class="fas fa-bolt text-warning animate-pulse me-2"></i>{{ __('dashboard.analytics.smart_recommendation') }}
+                        </h6>
+                        
+                        @if($weatherSeverity > 70)
+                            <div class="card bg-danger bg-opacity-10 border border-danger border-opacity-50 mb-3 shadow-lg" style="transition: all 0.3s;">
+                                <div class="card-body p-3">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="fas fa-cloud-showers-heavy text-danger me-2 fs-5"></i>
+                                        <h6 class="text-white mb-0 fw-bold">{{ __('dashboard.analytics.weather_threat') }}</h6>
+                                    </div>
+                                    <p class="text-white-50 small mb-3">{{ __('dashboard.analytics.weather_threat_desc') }}</p>
+                                    <div class="d-flex gap-2">
+                                        <a href="{{ url('/broadcast') }}" class="btn btn-sm btn-danger w-100 fw-bold border border-danger shadow-sm"><i class="fas fa-bullhorn me-1"></i>{{ __('dashboard.analytics.emergency_broadcast') }}</a>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+
+                        @php
+                            $hasActiveRisks = !empty($hikerRisks) && collect($hikerRisks)->flatten(1)->count() > 0;
+                        @endphp
+
+                        @if($hasActiveRisks)
+                            <div class="card bg-warning bg-opacity-10 border border-warning border-opacity-50 mb-2 shadow-lg">
+                                <div class="card-body p-3">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="fas fa-heartbeat text-warning me-2 fs-5"></i>
+                                        <h6 class="text-white mb-0 fw-bold">{{ __('dashboard.analytics.incident_potential') }}</h6>
+                                    </div>
+                                    <p class="text-white-50 small mb-3">{{ __('dashboard.analytics.incident_potential_desc') }}</p>
+                                    <div class="d-flex gap-2">
+                                        <a href="{{ url('/sos-center') }}" class="btn btn-sm btn-warning text-dark w-100 fw-bold shadow-sm"><i class="fas fa-motorcycle me-1"></i>{{ __('dashboard.analytics.alert_patrol') }}</a>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+
+                        @if($weatherSeverity <= 70 && !$hasActiveRisks)
+                            <div class="alert bg-success bg-opacity-10 border border-success border-opacity-50 d-flex align-items-center text-success small py-3 mb-0 shadow-sm rounded-3">
+                                <i class="fas fa-shield-check fs-4 me-3"></i>
+                                <div>
+                                    <strong class="d-block mb-1">{{ __('dashboard.analytics.safe_situation') }}</strong>
+                                    <span class="opacity-75">{{ __('dashboard.analytics.safe_situation_desc') }}</span>
+                                </div>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -198,6 +316,7 @@
                             <i class="fas fa-info-circle text-white-50" style="cursor:help;"></i>
                         </span>
                     </div>
+                    <small class="text-white-50 d-block mt-2">Fokus pada personel dan kesiapan operasi SAR, bukan inventaris umum gunung.</small>
                 </div>
                 <div class="card-body d-flex justify-content-center align-items-center">
                     <div style="height: 250px; width: 100%;">
@@ -213,6 +332,7 @@
                 <div class="card-header border-0 bg-transparent d-flex justify-content-between align-items-center" style="border-bottom: 1px solid rgba(255,255,255,0.06) !important;">
                     <div class="d-flex align-items-center gap-2">
                         <h5 class="text-white mb-0 fw-bold">{{ __('dashboard.analytics.predictive_matrix') }}</h5>
+                        <span class="badge bg-warning bg-opacity-25 text-warning border border-warning border-opacity-25" style="font-size:0.65rem;">ESTIMATED</span>
                         <span data-bs-toggle="tooltip" title="Korelasi antara tingkat keparahan cuaca dan probabilitas insiden. Semakin besar gelembung, semakin luas area terdampak. Gunakan ini untuk mitigasi dini.">
                             <i class="fas fa-info-circle text-white-50" style="cursor:help;"></i>
                         </span>
@@ -233,7 +353,10 @@
         <div class="col-12">
             <div class="card border-0" style="background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.08) !important; box-shadow: 0 8px 32px rgba(0,0,0,0.4);">
                 <div class="card-header border-0 bg-transparent" style="border-bottom: 1px solid rgba(255,255,255,0.06) !important;">
-                    <h5 class="text-white mb-0 fw-bold">{{ __('dashboard.analytics.heatmap') }}</h5>
+                    <div class="d-flex align-items-center gap-2">
+                        <h5 class="text-white mb-0 fw-bold">{{ __('dashboard.analytics.heatmap') }}</h5>
+                        <span class="badge bg-info bg-opacity-20 text-info border border-info border-opacity-25" style="font-size:0.65rem;">LIVE DATA</span>
+                    </div>
                 </div>
                 <div class="card-body p-0 position-relative">
                     <div id="heatmap-map" style="height: 420px; width: 100%;" class="rounded-bottom"></div>
@@ -253,16 +376,46 @@
 @endsection
 
 @section('styles')
-<link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
 <style>
-    .card { transition: transform 0.2s; }
-    .card:hover { transform: translateY(-2px); }
+    .card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+    .card:hover { transform: translateY(-5px); box-shadow: 0 12px 40px rgba(0,0,0,0.6) !important; }
+    
+    .tactical-card {
+        border-width: 2px !important;
+    }
+    
+    .text-emerald { color: #10b981; }
+    .bg-emerald { background-color: #10b981; }
+    .border-emerald { border-color: #10b981; }
+    
+    .ls-2 { letter-spacing: 0.15em; }
+    .fw-black { font-weight: 900; }
+    
+    .shadow-glow-emerald {
+        box-shadow: 0 0 20px rgba(16,185,129,0.15);
+    }
+    
+    .shadow-glow-indigo {
+        box-shadow: 0 0 20px rgba(129,140,248,0.15);
+    }
+
+    .animate-pulse {
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: .5; }
+    }
+
+    .shadow-glow {
+        box-shadow: 0 0 10px currentColor;
+    }
 </style>
 @endsection
 
 @section('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
 <script>
     // Enable Bootstrap tooltips
     document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
@@ -270,13 +423,15 @@
     });
 
     document.addEventListener('DOMContentLoaded', function() {
+        const analyticsScope = @json($selectedGunungId);
+        const scopeQuery = analyticsScope ? `?gunung_id=${analyticsScope}` : '';
 
         // === CHART DEFAULTS (Midnight Premium theme) ===
         Chart.defaults.color = 'rgba(255,255,255,0.6)';
         Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
 
         // === 1. INCIDENT BREAKDOWN CHART ===
-        fetch('{{ route("api.analytics.incidents") }}', { credentials: 'same-origin' })
+        fetch(`{{ route("api.analytics.incidents") }}${scopeQuery}`, { credentials: 'same-origin' })
             .then(r => r.json())
             .then(data => {
                 const ctx = document.getElementById('incidentChart').getContext('2d');
@@ -408,14 +563,39 @@
         });
 
         // === 4. MAPLIBRE HEATMAP ===
-        const map = new maplibregl.Map({
-            container: 'heatmap-map',
-            style: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
-            center: [101.2831, -1.7758],
-            zoom: 12, pitch: 45
-        });
+        let map = null;
+        try {
+            map = new maplibregl.Map({
+                container: 'heatmap-map',
+                style: {
+                    "version": 8,
+                    "sources": {
+                        "carto-dark": {
+                            "type": "raster",
+                            "tiles": [
+                                "https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
+                                "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"
+                            ],
+                            "tileSize": 256,
+                            "attribution": "&copy; CARTO"
+                        }
+                    },
+                    "layers": [{ "id": "carto-base", "type": "raster", "source": "carto-dark" }]
+                },
+                center: @json($mapCenter),
+                zoom: 12,
+                pitch: 45,
+                failIfMajorPerformanceCaveat: false
+            });
+        } catch (mapErr) {
+            console.error('[Analytics] Map init failed:', mapErr);
+            var mapEl = document.getElementById('heatmap-map');
+            if (mapEl) {
+                mapEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;background:#0f172a;color:#94a3b8;font-size:13px;border-radius:0 0 8px 8px;">Peta tidak tersedia (WebGL tidak didukung browser ini)</div>';
+            }
+        }
 
-        map.on('load', () => {
+        if (map) { map.on('load', () => {
             map.addSource('terrain', {
                 type: 'raster-dem',
                 tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
@@ -423,7 +603,7 @@
             });
             map.setTerrain({ source: 'terrain', exaggeration: 1.5 });
 
-            fetch('{{ route("api.analytics.heatmap") }}', { credentials: 'same-origin' })
+            fetch(`{{ route("api.analytics.heatmap") }}${scopeQuery}`, { credentials: 'same-origin' })
                 .then(r => r.json())
                 .then(data => {
                     const features = data.map(pt => ({
@@ -453,7 +633,58 @@
                         }
                     });
                 });
-        });
+        }); } // end if (map)
     });
 </script>
+
+<!-- Summit Modal -->
+<div class="modal fade" id="summitModal" tabindex="-1" aria-labelledby="summitModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content" style="background: rgba(15,23,42,0.95); backdrop-filter: blur(16px); border: 1px solid rgba(129,140,248,0.3); border-radius: 16px;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title text-white fw-bold d-flex align-items-center" id="summitModalLabel">
+                    <div class="rounded-circle bg-indigo bg-opacity-10 p-2 me-2 border border-indigo border-opacity-20" style="--bs-bg-opacity: 0.1;">
+                        <i class="fas fa-mountain text-indigo"></i>
+                    </div>
+                    Summit Achievers
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-white-50 small mb-4">Daftar pendaki yang berhasil mencapai puncak dan terekam oleh sistem sinyal dalam 30 hari terakhir.</p>
+                
+                @if(isset($summitHikers) && $summitHikers->count() > 0)
+                    <div class="list-group list-group-flush gap-2">
+                        @foreach($summitHikers as $hiker)
+                            <div class="list-group-item bg-white bg-opacity-5 border border-white border-opacity-10 rounded-3 text-white d-flex justify-content-between align-items-center p-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="rounded-circle bg-secondary bg-opacity-25 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                        <i class="fas fa-user text-white-50"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="mb-0 fw-bold">{{ $hiker->user->name ?? 'Unknown Hiker' }}</h6>
+                                        <small class="text-emerald"><i class="fas fa-check-circle me-1"></i>Verified Summit</small>
+                                    </div>
+                                </div>
+                                <div class="text-end text-white-50 small">
+                                    <i class="fas fa-clock me-1"></i><br>
+                                    {{ \Carbon\Carbon::parse($hiker->reached_at)->diffForHumans() }}
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="text-center py-5">
+                        <i class="fas fa-flag text-white-50 fa-3x mb-3 opacity-50"></i>
+                        <h6 class="text-white-50">Belum ada data pendaki yang mencapai puncak bulan ini.</h6>
+                    </div>
+                @endif
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-secondary bg-opacity-10 border-0 text-white w-100" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @endsection

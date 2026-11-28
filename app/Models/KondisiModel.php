@@ -17,8 +17,19 @@ class KondisiModel extends Model
     protected $fillable = [
         'gunung_id',
         'jalur_id',
+        'status',
+        'level',
+        'suhu_celsius',
+        'kecepatan_angin',
+        'cuaca_icon',
+        'cuaca_desc',
         'kondisi',
         'sumber',
+    ];
+
+    protected $casts = [
+        'suhu_celsius' => 'float',
+        'kecepatan_angin' => 'float',
     ];
 
     // Relasi ke tabel gunung

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class NotifikasiModel extends Model
 {
-    
+
 
     use HasFactory;
     protected $table = 'notifikasi'; // Nama tabel di database
@@ -16,5 +16,10 @@ class NotifikasiModel extends Model
     public function gunung()
     {
         return $this->belongsTo(GunungModel::class, 'gunung_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id', 'id_user');
     }
 }

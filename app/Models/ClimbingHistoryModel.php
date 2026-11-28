@@ -17,7 +17,11 @@ class ClimbingHistoryModel extends Model
         'tanggal_pendakian',
         'status', // success, failed
         'catatan',
-        'foto_bukti'
+        'foto_bukti',
+        'total_distance_km',
+        'elevation_gain_m',
+        'max_altitude_m',
+        'duration_minutes'
     ];
 
     /**
@@ -25,7 +29,7 @@ class ClimbingHistoryModel extends Model
      */
     public function user()
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class, 'user_id', 'id_user');
     }
 
     /**

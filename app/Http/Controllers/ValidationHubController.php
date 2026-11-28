@@ -72,6 +72,37 @@ class ValidationHubController extends Controller
                     $newStatus = ($status === 'approved' ? 'verified' : 'pending');
                     $item->update(['status' => $newStatus]);
 
+                    // ✨ AUTO-CREATE CHECKPOINT (Trail Report)
+                    if ($newStatus === 'verified') {
+                        $jalurId = $item->jalur_id
+                            ?: \App\Models\JalurModel::where('gunung_id', $item->gunung_id)->value('id');
+                        if ($jalurId && $item->latitude && $item->longitude) {
+                            $text = strtolower((string) $item->laporan);
+                            $cpType = 'warning';
+                            if (str_contains($text, 'longsor') || str_contains($text, 'landslide') || str_contains($text, 'rorak')) {
+                                $cpType = 'landslide';
+                            } elseif (str_contains($text, 'bahaya') || str_contains($text, 'hazard') || str_contains($text, 'ambrol')) {
+                                $cpType = 'hazard';
+                            } elseif (str_contains($text, 'air') || str_contains($text, 'mata air')) {
+                                $cpType = 'water_source';
+                            }
+                            \App\Models\CheckpointModel::firstOrCreate(
+                                [
+                                    'latitude' => $item->latitude,
+                                    'longitude' => $item->longitude,
+                                    'jalur_id' => $jalurId
+                                ],
+                                [
+                                    'nama_checkpoint' => "[LAPORAN] " . mb_substr($item->laporan, 0, 80),
+                                    'type' => $cpType,
+                                    'description' => $item->laporan,
+                                    'altitude' => null,
+                                    'foto' => $item->foto,
+                                ]
+                            );
+                        }
+                    }
+
                     // ✨ AUTO-POST TO COMMUNITY (Trail)
                     if ($newStatus === 'verified' && $postToCommunity && $item->foto) {
                         PhotoModel::create([
@@ -89,6 +120,28 @@ class ValidationHubController extends Controller
                     $item = WaterSource::findOrFail($id);
                     $isVerified = ($status === 'approved' ? 1 : 0);
                     $item->update(['is_verified' => $isVerified]);
+
+                    // ✨ AUTO-CREATE CHECKPOINT (Water Source)
+                    if ($isVerified) {
+                        $jalurId = $item->jalur_id
+                            ?: \App\Models\JalurModel::where('gunung_id', $item->gunung_id)->value('id');
+                        if ($jalurId && $item->latitude && $item->longitude) {
+                            \App\Models\CheckpointModel::firstOrCreate(
+                                [
+                                    'latitude' => $item->latitude,
+                                    'longitude' => $item->longitude,
+                                    'jalur_id' => $jalurId
+                                ],
+                                [
+                                    'nama_checkpoint' => "💧 " . $item->nama_lokasi,
+                                    'type' => 'water_source',
+                                    'description' => "Status: " . $item->status,
+                                    'altitude' => null,
+                                    'foto' => $item->foto,
+                                ]
+                            );
+                        }
+                    }
 
                     // ✨ AUTO-POST TO COMMUNITY (Water)
                     if ($isVerified && $postToCommunity && $item->foto) {

@@ -6,9 +6,7 @@ use App\Models\GunungModel;
 use App\Models\NotifikasiModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;  
-
-   // Untuk cek siapa user login
+use Illuminate\Support\Facades\Auth;
 
 class GunungController extends Controller
 {
@@ -24,7 +22,7 @@ class GunungController extends Controller
     }
 
     $user = Auth::user();
-    if (!$user || !in_array($user->role, ['admin', 'officer', 'sar'])) {
+    if (!$user || !in_array($user->role, ['admin', 'officer'])) {
         abort(403, 'Akses ditolak');
     }
 
@@ -35,7 +33,7 @@ class GunungController extends Controller
         if ($user->gunung_id) {
             $query->where('id', $user->gunung_id);
         } else {
-            // Jika officer/sar tapi belum ditugaskan gunung, kosongkan list
+            // Jika officer tapi belum ditugaskan gunung, kosongkan list
             $query->whereRaw('1 = 0');
         }
     }
@@ -67,7 +65,16 @@ class GunungController extends Controller
         }
     }
 
-    $gunungs = $query->paginate(10);
+            // 📊 Filter per_page (default 10)
+        $perPage = (int) $request->input('per_page', 10);
+        $perPage = $perPage > 0 ? $perPage : 10;
+
+        // 🏔️ Filter by status if provided (buka/tutup)
+        if ($request->filled('status')) {
+            $query->where('status', $request->input('status'));
+        }
+
+        $gunungs = $query->paginate($perPage);
 
     return view('gunung.index', compact('gunungs'));
 }
@@ -90,15 +97,29 @@ class GunungController extends Controller
             'deskripsi' => 'required',
             'lokasi'    => 'required',
             'tinggi'    => 'required|integer',
-            'foto'      => 'image|mimes:jpg,png,jpeg|max:2048',
+            'foto'      => 'nullable|image|mimes:jpg,png,jpeg,webp,svg|max:51200', // Increased to 50MB for HD images
             'latitude'  => 'nullable|numeric',
             'longitude' => 'nullable|numeric'
         ]);
 
-        // 📸 Simpan foto
+        // 📸 Simpan foto dengan resize otomatis
         $fotoPath = null;
         if ($request->hasFile('foto')) {
-            $fotoPath = $request->file('foto')->store('foto_gunung', 'public');
+            try {
+                $file = $request->file('foto');
+                $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+                
+                // Pastikan folder ada
+                $directory = public_path('storage/foto_gunung');
+                if (!file_exists($directory)) {
+                    mkdir($directory, 0755, true);
+                }
+                
+                // Store file langsung ke public/storage/foto_gunung
+                $fotoPath = $file->storeAs('foto_gunung', $filename, 'public');
+            } catch (\Exception $e) {
+                return redirect()->back()->withErrors(['foto' => 'Gagal upload gambar: ' . $e->getMessage()]);
+            }
         }
 
         // 💾 Simpan data gunung
@@ -151,9 +172,38 @@ class GunungController extends Controller
             abort(403, 'Anda tidak memiliki otoritas untuk gunung ini.');
         }
 
+        $request->validate([
+            'nama'      => 'required',
+            'deskripsi' => 'required',
+            'lokasi'    => 'required',
+            'tinggi'    => 'required|integer',
+            'foto'      => 'nullable|image|mimes:jpg,png,jpeg,webp,svg|max:51200', // Increased to 50MB
+            'latitude'  => 'nullable|numeric',
+            'longitude' => 'nullable|numeric'
+        ]);
+
         $fotoPath = $gunungs->foto;
         if ($request->hasFile('foto')) {
-            $fotoPath = $request->file('foto')->store('foto_gunung', 'public');
+            // Delete old photo if it exists
+            if ($gunungs->foto && \Illuminate\Support\Facades\Storage::exists('public/' . $gunungs->foto)) {
+                \Illuminate\Support\Facades\Storage::delete('public/' . $gunungs->foto);
+            }
+            
+            try {
+                // Store file langsung ke public/storage/foto_gunung
+                $file = $request->file('foto');
+                $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+                
+                // Pastikan folder ada
+                $directory = public_path('storage/foto_gunung');
+                if (!file_exists($directory)) {
+                    mkdir($directory, 0755, true);
+                }
+                
+                $fotoPath = $file->storeAs('foto_gunung', $filename, 'public');
+            } catch (\Exception $e) {
+                return redirect()->back()->withErrors(['foto' => 'Gagal upload gambar: ' . $e->getMessage()]);
+            }
         }
 
         $gunungs->update([
@@ -208,5 +258,61 @@ class GunungController extends Controller
 
         return view('gunung.show', compact('gunungs'));
     }
-  
+
+    /**
+     * 🛡️ TOGGLE STATUS (OPEN/CLOSED)
+     * Quick action from Dashboard or Index
+     */
+    public function toggleStatus($id)
+    {
+        $user = Auth::user();
+        $gunung = GunungModel::findOrFail($id);
+
+        // Security Check
+        if ($user->role !== 'admin' && $user->gunung_id != $gunung->id) {
+            return back()->with('error', 'Anda tidak diizinkan mengubah status gunung ini.');
+        }
+
+        // Toggle logic
+        $oldStatus = $gunung->status;
+        $newStatus = ($oldStatus === 'buka') ? 'tutup' : 'buka';
+        
+        $gunung->status = $newStatus;
+        $gunung->save();
+
+        // 🔔 DB Notification
+        if ($newStatus === 'tutup') {
+            $judul = '⚠️ GUNUNG ' . strtoupper($gunung->nama_gunung) . ' DITUTUP';
+            $isi   = 'Perhatian! Pendakian Gunung ' . $gunung->nama_gunung . ' ditutup sementara karena alasan keamanan/cuaca. Harap tunda rencana Anda.';
+            $type  = 'warning';
+        } else {
+            $judul = '✅ GUNUNG ' . strtoupper($gunung->nama_gunung) . ' DIBUKA KEMBALI';
+            $isi   = 'Kabar baik! Pendakian Gunung ' . $gunung->nama_gunung . ' kini telah dibuka kembali. Tetap utamakan keselamatan!';
+            $type  = 'info';
+        }
+
+        NotifikasiModel::create([
+            'judul'     => $judul,
+            'isi'       => $isi,
+            'dibaca'    => 0,
+            'user_id'   => null, // Global broadcast
+            'gunung_id' => $gunung->id,
+            'type'      => $type,
+        ]);
+
+        // 📡 FCM REAL-TIME PUSH — Send to all subscribers of this mountain's topic
+        try {
+            (new \App\Jobs\SendBroadcastNotificationJob(
+                topic:  'broadcast_alerts', // All users topic
+                title:  $judul,
+                body:   $isi,
+                type:   $type,
+                target: (string) $gunung->id
+            ))->handle();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('FCM push for toggle failed: ' . $e->getMessage());
+        }
+
+        return back()->with('success', 'Status gunung ' . $gunung->nama_gunung . ' berhasil diubah menjadi ' . strtoupper($newStatus));
+    }
 }

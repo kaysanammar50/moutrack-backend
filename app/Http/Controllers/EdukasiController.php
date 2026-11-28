@@ -30,7 +30,7 @@ public function store(Request $request)
         'deskripsi' => 'required|string',
         'kategori' => 'required|string',
         'sumber' => 'nullable|string',
-        'foto' => 'image|mimes:jpg,jpeg,png|max:2048',
+        'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp,svg|max:5120',
         'link_video' => 'nullable|string',
     ]);
        $fotoPath = null;
@@ -79,6 +79,16 @@ public function edit($id)
 public function update(Request $request, $id)
 {
     $edukasis = EdukasiModel ::findOrFail($id);
+
+    $request->validate([
+        'gunung_id' => 'required|exists:gunungs,id',
+        'judul' => 'required|string|max:255',
+        'deskripsi' => 'required|string',
+        'kategori' => 'required|string',
+        'sumber' => 'nullable|string',
+        'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp,svg|max:5120',
+        'link_video' => 'nullable|string',
+    ]);
 
     $fotoPath = $edukasis->foto;
     if ($request->hasFile('foto')) {

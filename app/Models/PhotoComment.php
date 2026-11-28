@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class PhotoComment extends Model
 {
     protected $table = 'photo_comments';
-    
+
     protected $fillable = [
         'photo_id',
         'user_id',
@@ -16,7 +16,7 @@ class PhotoComment extends Model
 
     public function user()
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class, 'user_id', 'id_user');
     }
 
     public function photo()

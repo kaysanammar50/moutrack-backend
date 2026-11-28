@@ -3,13 +3,35 @@
 @section('title', 'Daftar Jalur')
 
 @section('content')
-<div class="container-fluid">
+<div class="container-fluid mb-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h2 page-title text-white">Daftar Jalur Pendakian</h1>
-        <a href="{{ url('/jalur/create') }}" class="btn btn-primary">
-            <i class="bi bi-plus-circle me-1"></i> Tambah Jalur
+        <div>
+            <h1 class="h2 page-title text-white mb-1">{{ __('dashboard.nav.geo_master_center') }}</h1>
+            <p class="text-white-50 small mb-0">{{ __('dashboard.mountain.subtitle') ?? 'Database & Track Mapping' }}</p>
+        </div>
+        <a href="{{ url('/jalur/create') }}" class="btn btn-emerald fw-bold">
+            <i class="bi bi-plus-circle me-1"></i> Tambah Jalur Baru
         </a>
     </div>
+
+    <!-- TACTICAL GEOGRAPHIC TABS -->
+    <ul class="nav nav-tabs border-secondary mb-4" id="geoHubTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <a class="nav-link bg-transparent border-0 text-white-50" href="{{ url('/gunung') }}">
+                <i class="fas fa-mountain me-2"></i>{{ __('dashboard.nav.mountain_data') }}
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link active bg-transparent border-0 border-bottom border-emerald border-3 fw-bold text-emerald" href="{{ url('/jalur') }}">
+                <i class="fas fa-route me-2"></i>{{ __('dashboard.nav.trails') }}
+            </a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link bg-transparent border-0 text-white-50" href="{{ url('/gear') }}">
+                <i class="fas fa-boxes-stacked me-2"></i>{{ __('dashboard.nav.gear') }}
+            </a>
+        </li>
+    </ul>
 
     @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">

@@ -1,17 +1,7 @@
 @extends('layouts.adventure')
 
 @section('content')
-<div class="container">
-    <h2>Detail Edukasi</h2>
-
-    <div class="card mt-3">
-        <div class="card-body">
-            {{-- Judul Edukasi --}}
-            <h4>{{ $edukasis->judul }}</h4>
-            
-            {{-- Gunung terkait --}}
-            <p><b>Gunung:</b> {{ $edukasis->gunung->nama_gunung ?? '-' }}</p>
-              {{-- Fungsi kecil untuk memecah paragraf panjang jadi list --}}
+    {{-- Fungsi kecil untuk memecah paragraf panjang jadi list --}}
     @php
         function splitToList($text) {
             // Pecah kalimat berdasarkan titik diikuti huruf besar
@@ -54,11 +44,9 @@
                 </div>
                 @endif
 
-                <!-- Body Section -->
-                <div class="p-5">
                     <!-- Deskripsi -->
                     <div class="text-white mb-5" style="line-height: 1.8; font-size: 1.1rem;">
-                        {!! nl2br(e($edukasis->deskripsi)) !!}
+                        {!! $edukasis->deskripsi ?? '<em class="text-white-50">Belum ada deskripsi.</em>' !!}
                     </div>
 
                     <div class="row g-4 border-top border-secondary pt-4 mt-5">

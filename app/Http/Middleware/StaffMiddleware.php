@@ -17,8 +17,8 @@ class StaffMiddleware
      */
     public function handle(Request $request, Closure $next)
     {
-        // Izinkan Admin, Officer, dan SAR
-        if (Auth::check() && in_array(Auth::user()->role, ['admin', 'officer', 'sar'])) {
+        // Izinkan Admin dan Officer
+        if (Auth::check() && in_array(Auth::user()->role, ['admin', 'officer'])) {
             return $next($request);
         }
 

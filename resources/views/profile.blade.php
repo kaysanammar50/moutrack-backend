@@ -20,7 +20,7 @@
                     </div>
                     <div class="card-body text-center mt-n5" style="position: relative; z-index: 1;">
                         <div class="avatar-container mb-3" style="margin-top: -50px;">
-                            <img src="{{ $user->avatar ?? 'https://ui-avatars.com/api/?name='.urlencode($user->username).'&background=10b981&color=fff&size=128' }}" 
+                            <img src="{{ $user->avatar_url }}" 
                                  alt="Avatar" 
                                  class="rounded-circle border border-4 border-dark shadow-lg" 
                                  style="width: 100px; height: 100px; object-fit: cover;">
@@ -38,9 +38,12 @@
                              <a href="#" class="btn btn-outline-success btn-sm rounded-start-pill py-2">
                                 <i class="fas fa-edit me-1"></i> Edit
                              </a>
-                             <a href="{{ url('/logout') }}" class="btn btn-outline-danger btn-sm rounded-end-pill py-2">
-                                <i class="fas fa-sign-out-alt me-1"></i> Logout
-                             </a>
+                             <form action="{{ route('logout') }}" method="POST" class="d-inline flex-grow-1">
+                                @csrf
+                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-end-pill py-2 w-100">
+                                    <i class="fas fa-sign-out-alt me-1"></i> Logout
+                                </button>
+                             </form>
                         </div>
                     </div>
                 </div>

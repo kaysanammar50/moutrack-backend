@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Log;
 
 class SosController extends Controller
 {
+    private const ACTIVE_SOS_STATUSES = ['pending', 'acknowledged', 'responding'];
+
     /**
      * Tampilkan Dashboard Monitoring SOS
      */
@@ -22,7 +24,7 @@ class SosController extends Controller
             return redirect('/login')->with('error', 'Anda harus login terlebih dahulu.');
         }
         
-        if (!in_array($user->role, ['admin', 'officer', 'sar'])) {
+        if (!in_array($user->role, ['admin', 'officer'])) {
             Log::warning('⛔ Unauthorized access attempt', [
                 'user' => $user->name,
                 'role' => $user->role
@@ -34,8 +36,8 @@ class SosController extends Controller
         $query = SosAlert::with(['user', 'gunung', 'jalur', 'handler'])
             ->latest();
 
-        // Filter berdasarkan gunung jika SAR/Officer
-        if (in_array($user->role, ['sar', 'officer']) && $user->gunung_id) {
+        // Filter berdasarkan gunung jika Officer
+        if ($user->role === 'officer' && $user->gunung_id) {
             $query->where('gunung_id', $user->gunung_id);
             
             Log::info('🔍 Filtered SOS by gunung', [
@@ -47,7 +49,7 @@ class SosController extends Controller
         $allAlerts = $query->get();
         
         // Pisahkan Alert Aktif dan Riwayat
-        $alerts = $allAlerts->whereIn('status', ['pending', 'acknowledged', 'responding']);
+        $alerts = $allAlerts->whereIn('status', self::ACTIVE_SOS_STATUSES);
         $history = $allAlerts->whereIn('status', ['resolved', 'false_alarm']);
         
         Log::info('📊 SOS Dashboard loaded', [
@@ -62,9 +64,9 @@ class SosController extends Controller
             'resolved' => $history->where('status', 'resolved')->count(),
         ];
 
-        // Ambil list personil SAR/Officer (untuk delegasi)
-        $availableOfficers = User::whereIn('role', ['officer', 'sar']);
-        if (in_array($user->role, ['sar', 'officer']) && $user->gunung_id) {
+        // Ambil list personil Officer (untuk delegasi)
+        $availableOfficers = User::where('role', 'officer');
+        if ($user->role === 'officer' && $user->gunung_id) {
             $availableOfficers->where('gunung_id', $user->gunung_id);
         }
         $availableOfficers = $availableOfficers->get(['id_user', 'name', 'role', 'gunung_id']);
@@ -108,7 +110,7 @@ class SosController extends Controller
             ]);
 
             // ===== VALIDASI AKSES =====
-            if (in_array($user->role, ['sar', 'officer']) && $user->gunung_id != $sos->gunung_id) {
+            if ($user->role === 'officer' && $user->gunung_id != $sos->gunung_id) {
                 Log::warning('⛔ ACCESS DENIED', [
                     'handler_name' => $user->name,
                     'handler_gunung' => $user->gunung_id,
@@ -120,8 +122,25 @@ class SosController extends Controller
             // ===== VALIDASI INPUT =====
             $validated = $request->validate([
                 'status' => 'required|in:pending,acknowledged,responding,resolved,false_alarm',
-                'handler_notes' => 'nullable|string|max:1000'
+                'handler_notes' => 'nullable|string|max:1000',
+                'officer_id' => 'nullable|exists:users,id_user'
             ]);
+
+            $selectedOfficerId = $validated['officer_id'] ?? null;
+            if ($selectedOfficerId) {
+                $officerQuery = User::where('id_user', $selectedOfficerId)
+                    ->where('role', 'officer');
+
+                if ($user->role === 'officer' && $user->gunung_id) {
+                    $officerQuery->where('gunung_id', $user->gunung_id);
+                }
+
+                if (!$officerQuery->exists()) {
+                    return back()->withErrors([
+                        'officer_id' => 'Petugas yang dipilih tidak valid untuk area operasi ini.'
+                    ])->withInput();
+                }
+            }
             
             Log::info('✅ VALIDASI PASSED', [
                 'status' => $validated['status'],
@@ -130,16 +149,16 @@ class SosController extends Controller
 
             // ===== PREPARE DATA UPDATE =====
             $data = [
-                'status' => $request->status,
-                'handler_notes' => $request->handler_notes
+                'status' => $validated['status'],
+                'handler_notes' => $validated['handler_notes'] ?? null
             ];
 
             // ===== ASSIGN HANDLER (MANUAL DISPATCH OR SELF-ASSIGN) =====
-            if ($request->officer_id) {
-                $data['handled_by'] = $request->officer_id;
+            if ($selectedOfficerId) {
+                $data['handled_by'] = $selectedOfficerId;
                 
                 // Jika didelegasikan, otomatis status jadi Responding kalau sebelumnya Pending
-                if ($sos->status === 'pending' && !in_array($request->status, ['resolved', 'false_alarm'])) {
+                if ($sos->status === 'pending' && !in_array($validated['status'], ['resolved', 'false_alarm'], true)) {
                     $data['status'] = 'responding';
                 }
 
@@ -148,10 +167,10 @@ class SosController extends Controller
                 }
 
                 Log::info('👤 DISPATCHED TO OFFICER', [
-                    'officer_id' => $request->officer_id,
+                    'officer_id' => $selectedOfficerId,
                     'dispatched_by' => $user->name
                 ]);
-            } elseif (in_array($request->status, ['acknowledged', 'responding']) && !$sos->handled_by) {
+            } elseif (in_array($validated['status'], ['acknowledged', 'responding'], true) && !$sos->handled_by) {
                 // Self-assign if processing without explicit delegation
                 $data['handled_by'] = $user->id_user; 
                 $data['acknowledged_at'] = now();
@@ -163,11 +182,11 @@ class SosController extends Controller
             }
 
             // ===== MARK RESOLVED =====
-            if (in_array($request->status, ['resolved', 'false_alarm'])) {
+            if (in_array($validated['status'], ['resolved', 'false_alarm'], true)) {
                 $data['resolved_at'] = now();
                 
                 Log::info('✅ MARKED AS RESOLVED', [
-                    'final_status' => $request->status
+                    'final_status' => $validated['status']
                 ]);
             }
 
@@ -175,62 +194,60 @@ class SosController extends Controller
             Log::info('💾 DATA TO UPDATE', $data);
             
             // ===== EXECUTE UPDATE =====
-            $updateResult = $sos->update($data);
-            
-            // ===== UPDATE STATUS =====
-            $sos->status = $request->status;
-            
-            // Set handler only if picking up (pending -> responding)
-            if ($request->status == 'responding' && !$sos->handled_by) {
-                $sos->handled_by = $user->id_user; // Ensure using id_user from auth
-                Log::info('👮 Assigned Handler', ['sos_id' => $sos->id, 'handler_id' => $user->id_user]);
-            }
-            
-            // Clear handler if resolving? (Optional, maybe keep for record)
-            // if ($request->status == 'resolved') { ... }
-
-            // FORCE SAVE
-            $saved = $sos->save();
+            $saved = $sos->fill($data)->save();
 
             if ($saved) {
                 Log::info('✅ SOS STATUS UPDATED SUCCESSFULLY', [
                     'sos_id' => $sos->id,
                     'new_status' => $sos->status
                 ]);
-                
-                // --- FCM NOTIFICATION TRIGGER (REAL-TIME FEEDBACK) ---
-                try {
-                     $fcmToken = $sos->user->fcm_token;
-                     if ($fcmToken) {
-                         $credentialsPath = storage_path('firebase-adminsdk.json');
-                         if (file_exists($credentialsPath)) {
-                             $factory = (new \Kreait\Firebase\Factory)->withServiceAccount($credentialsPath);
-                             $messaging = $factory->createMessaging();
-                             
-                             $statusMsg = [
-                                 'acknowledged' => 'Sinyal SOS Anda telah diterima oleh Dispatch Center.',
-                                 'responding' => 'Tim SAR/Petugas sedang menuju lokasi Anda. Tetap tenang!',
-                                 'resolved' => 'Keadaan darurat dinyatakan selesai. Tetap waspada.',
-                             ][$sos->status] ?? 'Status SOS Anda telah diperbaharui.';
 
-                             $notification = \Kreait\Firebase\Messaging\Notification::create('Update Status SOS', $statusMsg);
-                             $message = \Kreait\Firebase\Messaging\CloudMessage::withTarget('token', $fcmToken)
-                                 ->withNotification($notification)
-                                 ->withData([
-                                     'type' => 'sos_update',
-                                     'sos_id' => (string)$sos->id,
-                                     'status' => $sos->status
-                                 ]);
-                             
-                             $messaging->send($message);
-                             Log::info('🔔 FCM Status Update sent', ['to' => $sos->user->name, 'status' => $sos->status]);
-                         }
-                     }
+                // --- FCM NOTIFICATION TRIGGER (Dual: Victim & Responder) ---
+                try {
+                    $credentialsPath = storage_path('firebase-adminsdk.json');
+                    if (file_exists($credentialsPath)) {
+                        $factory = (new \Kreait\Firebase\Factory)->withServiceAccount($credentialsPath);
+                        $messaging = $factory->createMessaging();
+
+                        // 1. Notify Victim (Status Update)
+                        $fcmToken = $sos->user->fcm_token;
+                        if ($fcmToken) {
+                            $statusMsg = [
+                                'acknowledged' => 'Sinyal SOS Anda telah diterima oleh Dispatch Center.',
+                                'responding' => 'Tim Petugas sedang menuju lokasi Anda. Tetap tenang!',
+                                'resolved' => 'Keadaan darurat dinyatakan selesai. Tetap waspada.',
+                                'false_alarm' => 'Sinyal SOS Anda ditandai sebagai false alarm oleh petugas.',
+                            ][$sos->status] ?? 'Status SOS Anda telah diperbaharui.';
+
+                            $notif = \Kreait\Firebase\Messaging\Notification::create('Update Status SOS', $statusMsg);
+                            $msg = \Kreait\Firebase\Messaging\CloudMessage::withTarget('token', $fcmToken)
+                                ->withNotification($notif)
+                                ->withData(['type' => 'sos_update', 'sos_id' => (string)$sos->id, 'status' => $sos->status]);
+                            
+                            $messaging->send($msg);
+                            Log::info('🔔 FCM Status Update sent to Victim', ['to' => $sos->user->name]);
+                        }
+
+                        // 2. Notify Officer (Dispatch Notification)
+                        if ($sos->handled_by && $sos->handler) {
+                            $offToken = $sos->handler->fcm_token;
+                            if ($offToken) {
+                                $offMsg = "🚨 PENUGASAN BARU: Segera menuju lokasi " . ($sos->user->name ?? 'Pendaki') . " di " . ($sos->gunung->nama_gunung ?? 'Gunung') . "!";
+                                $notifOff = \Kreait\Firebase\Messaging\Notification::create('Tugas Penyelamatan SOS', $offMsg);
+                                $msgOff = \Kreait\Firebase\Messaging\CloudMessage::withTarget('token', $offToken)
+                                    ->withNotification($notifOff)
+                                    ->withData(['type' => 'sos_dispatch', 'sos_id' => (string)$sos->id]);
+                                
+                                $messaging->send($msgOff);
+                                Log::info('🔔 FCM Dispatch sent to Officer', ['to' => $sos->handler->name]);
+                            }
+                        }
+                    }
                 } catch (\Exception $e) {
                     Log::error('❌ FCM Error: ' . $e->getMessage());
                 }
 
-                return redirect()->back()->with('success', 'Status SOS berhasil diperbaharui menjadi ' . strtoupper($request->status));
+                return redirect()->back()->with('success', 'Status SOS berhasil diperbaharui menjadi ' . strtoupper($sos->status));
             } else {
                 Log::error('❌ FAILED TO SAVE SOS MODEL', ['sos_id' => $id]);
                 return redirect()->back()->with('error', 'Gagal menyimpan perubahan ke database.');
@@ -278,7 +295,7 @@ class SosController extends Controller
             
             if ($user->role === 'admin') {
                 // Admin bisa delete semua
-            } elseif (in_array($user->role, ['officer', 'sar'])) {
+            } elseif ($user->role === 'officer') {
                 if ($user->gunung_id != $sos->gunung_id) {
                     Log::warning('⛔ DELETE ACCESS DENIED', ['handler_name' => $user->name]);
                     return back()->with('error', 'Anda tidak memiliki akses untuk menghapus SOS ini!');

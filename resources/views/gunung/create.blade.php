@@ -93,8 +93,13 @@
 
                         <div class="mb-5">
                             <label for="foto" class="form-label text-white">Upload Foto</label>
-                            <input type="file" class="form-control bg-transparent text-white border-secondary" id="foto" name="foto">
-                            <div class="form-text text-muted">Format: JPG, PNG, JPEG. Maksimal 2MB.</div>
+                            <input type="file" class="form-control bg-transparent text-white border-secondary @error('foto') is-invalid @enderror" id="foto" name="foto" accept="image/*">
+                            <small class="text-secondary d-block mt-2">Max size: 50MB | Formats: JPG, PNG, WebP, SVG</small>
+                            @error('foto')
+                                <div class="invalid-feedback d-block mt-2" style="color: #ff6b6b;">
+                                    {{ $message }}
+                                </div>
+                            @enderror
                         </div>
 
                         <div class="d-grid gap-2">
@@ -108,4 +113,23 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('scripts')
+<script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        CKEDITOR.replace('deskripsi', {
+            uiColor: '#1E293B',
+            language: 'id',
+            removePlugins: 'elementspath',
+            resize_enabled: false,
+            height: 300,
+            contentsCss: [
+                'body { background-color: #0F172A; color: #F1F5F9; font-family: sans-serif; }',
+                'a { color: #10B981; }'
+            ]
+        });
+    });
+</script>
 @endsection

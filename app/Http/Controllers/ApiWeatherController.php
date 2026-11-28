@@ -48,6 +48,36 @@ class ApiWeatherController extends Controller
                 throw new \Exception('Failed to fetch weather from service');
             }
 
+            // Ambil forecast 3 hari dari Open-Meteo
+            $forecast = [];
+            try {
+                $forecastResponse = Http::get("https://api.open-meteo.com/v1/forecast", [
+                    'latitude'     => $targetLat,
+                    'longitude'    => $targetLon,
+                    'daily'        => 'temperature_2m_max,temperature_2m_min,weathercode',
+                    'forecast_days' => 3,
+                    'timezone'     => 'auto'
+                ]);
+                if ($forecastResponse->successful()) {
+                    $daily = $forecastResponse->json()['daily'] ?? [];
+                    $count = min(3, count($daily['time'] ?? []));
+                    for ($i = 0; $i < $count; $i++) {
+                        $dayCode   = $daily['weathercode'][$i] ?? 0;
+                        $dayStatus = $this->mapWeatherCode($dayCode);
+                        $forecast[] = [
+                            'date'       => $daily['time'][$i],
+                            'temp_min'   => $daily['temperature_2m_min'][$i] ?? 0,
+                            'temp_max'   => $daily['temperature_2m_max'][$i] ?? 0,
+                            'status'     => $dayStatus['label'],
+                            'icon'       => $dayStatus['icon'],
+                            'is_warning' => ($dayCode >= 80),
+                        ];
+                    }
+                }
+            } catch (\Exception $forecastEx) {
+                Log::warning("Forecast fetch failed: " . $forecastEx->getMessage());
+            }
+
             return response()->json([
                 'success' => true,
                 'data' => [
@@ -59,7 +89,8 @@ class ApiWeatherController extends Controller
                     'warning_msg' => $weather['is_warning'] ? 'Cuaca buruk terdeteksi di area sekitar.' : '',
                     'icon' => $weather['icon'],
                     'source' => $weather['source'],
-                    'time' => now()->toIso8601String()
+                    'time' => now()->toIso8601String(),
+                    'forecast' => $forecast,
                 ]
             ]);
 
@@ -69,6 +100,53 @@ class ApiWeatherController extends Controller
             // FALLBACK TO PREVIOUS OPEN-METEO LOGIC IF BMKG FAILS (Resilience)
             return $this->fallbackOpenMeteo($id);
         }
+    }
+
+    /**
+     * Get real-time weather based on coordinates (Universal Tracking)
+     */
+    public function byLocation(Request $request)
+    {
+        $lat = $request->lat;
+        $lon = $request->lon;
+
+        if (!$lat || !$lon) {
+            return response()->json(['success' => false, 'message' => 'Koordinat diperlukan'], 400);
+        }
+
+        try {
+            // Kita pakai Open-Meteo langsung untuk koordinat bebas agar lebih cepat & global
+            $response = Http::get("https://api.open-meteo.com/v1/forecast", [
+                'latitude' => $lat,
+                'longitude' => $lon,
+                'current_weather' => true,
+                'timezone' => 'auto'
+            ]);
+
+            if ($response->successful()) {
+                $weather = $response->json()['current_weather'];
+                $status = $this->mapWeatherCode($weather['weathercode']);
+
+                return response()->json([
+                    'success' => true,
+                    'data' => [
+                        'temp' => $weather['temperature'],
+                        'windspeed' => $weather['windspeed'],
+                        'status' => $status['label'],
+                        'icon' => $status['icon'],
+                        'code' => $weather['weathercode'],
+                        'is_warning' => ($weather['weathercode'] >= 80),
+                        'warning_msg' => ($weather['weathercode'] >= 80) ? 'Peringatan: Cuaca buruk di koordinat Anda.' : '',
+                        'source' => 'Open-Meteo (Universal)',
+                        'time' => $weather['time']
+                    ]
+                ]);
+            }
+        } catch (\Exception $e) {
+            Log::error("WEATHER BY LOCATION ERROR: " . $e->getMessage());
+        }
+
+        return response()->json(['success' => false, 'message' => 'Gagal mengambil cuaca lokasi'], 500);
     }
     
     /**
@@ -94,12 +172,34 @@ class ApiWeatherController extends Controller
                  'latitude' => $lat,
                  'longitude' => $lon,
                  'current_weather' => true,
+                 'daily' => 'temperature_2m_max,temperature_2m_min,weathercode',
+                 'forecast_days' => 3,
                  'timezone' => 'auto'
              ]);
 
              if ($response->successful()) {
-                 $weather = $response->json()['current_weather'];
+                 $data = $response->json();
+                 $weather = $data['current_weather'];
                  $status = $this->mapWeatherCode($weather['weathercode']);
+
+                 // Parse forecast 3 hari
+                 $forecast = [];
+                 if (isset($data['daily'])) {
+                     $daily = $data['daily'];
+                     $count = min(3, count($daily['time'] ?? []));
+                     for ($i = 0; $i < $count; $i++) {
+                         $dayCode = $daily['weathercode'][$i] ?? 0;
+                         $dayStatus = $this->mapWeatherCode($dayCode);
+                         $forecast[] = [
+                             'date'       => $daily['time'][$i],
+                             'temp_min'   => $daily['temperature_2m_min'][$i] ?? 0,
+                             'temp_max'   => $daily['temperature_2m_max'][$i] ?? 0,
+                             'status'     => $dayStatus['label'],
+                             'icon'       => $dayStatus['icon'],
+                             'is_warning' => ($dayCode >= 80),
+                         ];
+                     }
+                 }
 
                  return response()->json([
                      'success' => true,
@@ -112,7 +212,8 @@ class ApiWeatherController extends Controller
                          'bmkg_code' => 0,
                          'is_warning' => ($weather['weathercode'] >= 80),
                          'warning_msg' => ($weather['weathercode'] >= 80) ? 'Cuaca buruk terdeteksi (Fallback Data).' : '',
-                         'time' => $weather['time']
+                         'time' => $weather['time'],
+                         'forecast' => $forecast,
                      ]
                  ]);
              }

@@ -1,18 +1,18 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="id">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Mountrack - AI-powered hiking safety companion. Track your adventure, get real-time safety alerts, and join 10,000+ hikers across Indonesia.">
-    <meta name="keywords" content="hiking, mountain, trekking, Indonesia, safety, GPS tracking, SOS, community">
+    <meta name="description" content="Mountrack - Teman keselamatan pendakian cerdas berbasis AI. Lacak petualangan Anda, dapatkan peringatan keselamatan real-time, dan bergabung dengan lebih dari 10.000 pendaki di seluruh Indonesia.">
+    <meta name="keywords" content="pendakian, gunung, hiking, Indonesia, keselamatan, pelacakan GPS, SOS, komunitas">
     
     <!-- Open Graph for Social Sharing -->
-    <meta property="og:title" content="Mountrack - Your Smart Hiking Companion">
-    <meta property="og:description" content="AI-powered safety companion trusted by 10,000+ hikers. Never hike alone again.">
+    <meta property="og:title" content="Mountrack - Teman Cerdas Pendakianmu">
+    <meta property="og:description" content="Teman keselamatan pintar bertenaga AI yang dipercaya oleh lebih dari 10.000 pendaki. Tidak perlu takut mendaki sendiri.">
     <meta property="og:image" content="{{ asset('images/og-image.jpg') }}">
     <meta property="og:url" content="{{ url()->current() }}">
     
-    <title>@yield('title', 'Mountrack - Your Smart Hiking Companion')</title>
+    <title>@yield('title', 'Mountrack - Teman Cerdas Pendakianmu')</title>
 
     <!-- Unified Design System - CRITICAL: Load first -->
     <link href="{{ asset('css/design-system.css') }}" rel="stylesheet">
@@ -28,11 +28,18 @@
     
     <!-- AOS Animation Library -->
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+
+    <!-- Leaflet JS for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    @yield('styles')
     
     <style>
         :root {
             /* Fallback variables if design-system not loaded */
-            --bg-midnight: #0f172a;
+            --bg-midnight: #030712;
+            --bg-midnight-light: #07111F;
             --text-glow: white;
             --accent-emerald: #10b981;
         }
@@ -52,7 +59,7 @@
         
         /* DARK NAVBAR STYLES */
         .navbar {
-            background: rgba(15, 23, 42, 0.8) !important; /* Dark Glass */
+            background: rgba(3, 7, 18, 0.8) !important; /* Dark Glass */
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
             border-bottom: 1px solid rgba(255,255,255,0.05);
@@ -92,6 +99,20 @@
             box-shadow: 0 0 25px rgba(16, 185, 129, 0.5);
             color: #022c22;
         }
+
+        .btn-emerald {
+            background: var(--accent-emerald);
+            color: #064e3b;
+            font-weight: 700;
+            border: none;
+            transition: all 0.3s;
+        }
+        .btn-emerald:hover {
+            background: #34d399;
+            color: #022c22;
+            transform: translateY(-2px);
+        }
+        .hover-emerald:hover { color: var(--accent-emerald) !important; }
     </style>
     
     @yield('styles')
@@ -101,7 +122,7 @@
     <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
         <div class="container">
             <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ route('user-portal.index') }}">
-                <i class="fas fa-mountain text-success"></i>
+                <img src="{{ asset('assets/compiled/svg/logo.svg') }}" height="28" alt="Mountrack Logo">
                 Mountrack
             </a>
             
@@ -112,23 +133,31 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto align-items-center gap-3">
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ route('user-portal.index') }}">Home</a>
+                        <a class="nav-link" href="{{ route('user-portal.index') }}">Beranda</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ route('user-portal.mountains') }}">Mountains</a>
+                        <a class="nav-link" href="{{ route('user-portal.mountains') }}">Gunung</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ route('user-portal.community') }}">Community</a>
+                        <a class="nav-link" href="{{ route('user-portal.community') }}">Komunitas</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ route('user-portal.about') }}">About</a>
+                        <a class="nav-link" href="{{ route('user-portal.leaderboard') }}">Peringkat</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ route('rekomendasi.index') }}"><i class="fab fa-tiktok text-danger me-1"></i> Rekomendasi Gear</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ route('user-portal.planner') }}">Rencana Trip</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ route('user-portal.about') }}">Tentang</a>
                     </li>
                     <li class="nav-item ms-lg-3">
-                        <!-- PRIMARY CTA: ALWAYS VISIBLE -->
                         <a href="{{ route('user-portal.download') }}" 
                            class="btn btn-download-header pulse">
                             <i class="fab fa-google-play me-1"></i>
-                            Download App
+                            Unduh Aplikasi
                         </a>
                     </li>
                 </ul>
@@ -138,6 +167,18 @@
 
     <!-- Main Content -->
     <main>
+        @if(session('info'))
+        <div class="container pt-3">
+            <div class="alert alert-info border-0 mb-0" style="background: rgba(16,185,129,0.15); color: #a7f3d0;">
+                <i class="fas fa-info-circle me-2"></i>{{ session('info') }}
+            </div>
+        </div>
+        @endif
+        @if(session('success'))
+        <div class="container pt-3">
+            <div class="alert alert-success border-0 mb-0">{{ session('success') }}</div>
+        </div>
+        @endif
         @yield('content')
     </main>
 
@@ -148,11 +189,11 @@
                 <!-- Brand Info -->
                 <div class="col-md-4">
                     <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
-                        <i class="fas fa-mountain text-success"></i>
+                        <img src="{{ asset('assets/compiled/svg/logo.svg') }}" height="24" alt="Mountrack Logo">
                         Mountrack
                     </h5>
                     <p class="text-white-50">
-                        Your AI-powered hiking companion. Stay safe, track adventures, connect with community.
+                        Teman pendakian pintar berbasis AI. Tetap aman, lacak petualangan, dan terhubung dengan komunitas.
                     </p>
                     
                     <!-- QR Code untuk Download (Future) -->
@@ -169,26 +210,31 @@
 
                 <!-- Quick Links -->
                 <div class="col-md-4">
-                    <h6 class="fw-bold mb-3 text-white">Quick Links</h6>
+                    <h6 class="fw-bold mb-3 text-white">Tautan Cepat</h6>
                     <ul class="list-unstyled">
                         <li class="mb-2">
                             <a href="{{ route('user-portal.mountains') }}" class="text-white-50 text-decoration-none hover-emerald">
-                                <i class="fas fa-chevron-right me-1"></i> Explore Mountains
+                                <i class="fas fa-chevron-right me-1"></i> Jelajahi Gunung
                             </a>
                         </li>
                         <li class="mb-2">
                             <a href="{{ route('user-portal.community') }}" class="text-white-50 text-decoration-none hover-emerald">
-                                <i class="fas fa-chevron-right me-1"></i> Community
+                                <i class="fas fa-chevron-right me-1"></i> Komunitas
+                            </a>
+                        </li>
+                        <li class="mb-2">
+                            <a href="{{ route('user-portal.planner') }}" class="text-white-50 text-decoration-none hover-emerald">
+                                <i class="fas fa-chevron-right me-1"></i> Rencana Trip
                             </a>
                         </li>
                         <li class="mb-2">
                             <a href="{{ route('user-portal.download') }}" class="text-white-50 text-decoration-none hover-emerald">
-                                <i class="fas fa-chevron-right me-1"></i> Download App
+                                <i class="fas fa-chevron-right me-1"></i> Unduh Aplikasi
                             </a>
                         </li>
                         <li class="mb-2">
                             <a href="{{ route('user-portal.about') }}" class="text-white-50 text-decoration-none hover-emerald">
-                                <i class="fas fa-chevron-right me-1"></i> About Us
+                                <i class="fas fa-chevron-right me-1"></i> Tentang Kami
                             </a>
                         </li>
                     </ul>
@@ -196,16 +242,16 @@
 
                 <!-- Download App (Footer CTA) -->
                 <div class="col-md-4">
-                    <h6 class="fw-bold mb-3">Get the App</h6>
+                    <h6 class="fw-bold mb-3">Unduh Aplikasi</h6>
                     <p class="text-white-50 small">
-                        Download Mountrack for the full experience
+                        Pengalaman lengkap: GPS, SOS, manifest, dan peta jalur ada di aplikasi Android.
                     </p>
-                    <a href="{{ route('user-portal.download') }}" 
-                       class="btn btn-primary btn-lg w-100 mb-2 fw-bold" style="background: var(--accent-emerald); border:none; color: #064e3b;">
+                    <a href="{{ config('app.play_store_url', route('user-portal.download')) }}" 
+                       class="btn btn-primary btn-lg w-100 mb-2 fw-bold" style="background: var(--accent-emerald); border:none; color: #064e3b;" target="_blank" rel="noopener">
                         <i class="fab fa-google-play me-2"></i>
-                        Download on Play Store
+                        Play Store
                     </a>
-                    <small class="text-white-50">iOS version coming soon</small>
+                    <small class="text-white-50">Versi iOS segera hadir</small>
                 </div>
             </div>
 
@@ -214,12 +260,12 @@
             <div class="row">
                 <div class="col-md-6 text-center text-md-start">
                     <p class="mb-0 text-white-50 small">
-                        © {{ date('Y') }} Mountrack. All rights reserved.
+                        © {{ date('Y') }} Mountrack. Hak cipta dilindungi.
                     </p>
                 </div>
                 <div class="col-md-6 text-center text-md-end">
                     <small class="text-white-50">
-                        Made with ❤️ for Indonesian Hikers
+                        Dibuat dengan ❤️ untuk pendaki Indonesia
                     </small>
                 </div>
             </div>

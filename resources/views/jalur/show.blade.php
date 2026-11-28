@@ -42,9 +42,9 @@
 
                              <div class="mt-4">
                                  <h5 class="text-white mb-2">Deskripsi</h5>
-                                 <p class="text-white opacity-75" style="line-height: 1.8;">
-                                     {{ $jalur->deskripsi }}
-                                 </p>
+                                 <div class="text-white opacity-75" style="line-height: 1.8;">
+                                     {!! $jalur->deskripsi ?? '<em class="text-white-50">Belum ada deskripsi.</em>' !!}
+                                 </div>
                              </div>
                         </div>
 

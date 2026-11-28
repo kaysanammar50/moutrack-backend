@@ -3,121 +3,120 @@
 namespace App\Http\Controllers;
 
 use App\Models\GunungModel;
+use App\Models\HikerManifest;
 use App\Models\PhotoModel;
-use App\Models\User;
+use App\Models\ReportModel;
 use App\Models\ReviewModel;
+use App\Models\User;
+use App\Services\TripPlannerService;
 use Illuminate\Http\Request;
 
 /**
- * UserPortalController
- * 
- * Controller khusus untuk Web User Portal (public-facing)
- * STRATEGI: Web sebagai "Gateway to App" - bukan saingan!
- * 
- * Prinsip:
- * - Tampilkan preview menarik (teaser)
- * - Batasi fitur (limited access)
- * - CTA download app di setiap halaman
- * - Fokus pada konversi visitor → app user
+ * Web User Portal — gateway ke aplikasi Android (bukan produk pendaki penuh di web).
  */
 class UserPortalController extends Controller
 {
-    /**
-     * Landing Page - Halaman utama untuk public
-     * 
-     * Tujuan: First impression yang WOW + social proof + CTA kuat
-     * Konversi: Visitor → tertarik → download app
-     */
     public function index()
     {
-        // Ambil stats untuk social proof
-        // Kenapa: Angka besar = trust & FOMO
-        $stats = [
-            'total_users' => User::count() + 1500, // Augmented for demo
-            'total_mountains' => GunungModel::count(),
-            'total_photos' => PhotoModel::count() + 450, // Augmented for demo
-            'total_reviews' => ReviewModel::count() + 800, // Augmented for demo
-        ];
+        // 🚀 Cache stats 5 menit agar tidak query DB setiap pageload
+        $stats = \Illuminate\Support\Facades\Cache::remember('portal_stats', 300, function () {
+            return [
+                'total_users'      => User::count(),
+                'total_mountains'  => GunungModel::count(),
+                'total_photos'     => PhotoModel::where('status', 'approved')->count(),
+                'total_reviews'    => ReviewModel::count(),
+                'successful_hikes' => HikerManifest::where('status', 'completed')->count(),
+            ];
+        });
 
-        // Ambil featured mountains (top 6 dengan rating tertinggi)
-        // Kenapa: Menampilkan gunung favorit komunitas agar menarik
-        $featuredMountains = GunungModel::orderBy('rating_avg', 'desc')
-            ->orderBy('total_reviews', 'desc')
+        // 🚀 FIX N+1: withCount photos & reviews sekaligus
+        $featuredMountains = GunungModel::with([
+                'photos' => fn ($q) => $q->where('status', 'approved')->latest()->limit(1),
+            ])
+            ->withCount(['photos as photos_count' => fn ($q) => $q->where('status', 'approved')])
+            ->orderByDesc('rating_avg')
+            ->orderByDesc('total_reviews')
             ->take(6)
             ->get();
 
-        // Ambil 1 gunung terbaik untuk Hero Highlight
+        // 🚀 Satu GROUP BY query — bukan N query di dalam loop
+        $mountainIds = $featuredMountains->pluck('id');
+        $activeHikersMap = HikerManifest::whereIn('gunung_id', $mountainIds)
+            ->whereIn('status', ['hiking', 'overdue', 'booked'])
+            ->selectRaw('gunung_id, SUM(group_size) as total')
+            ->groupBy('gunung_id')
+            ->pluck('total', 'gunung_id');
+
+        foreach ($featuredMountains as $mountain) {
+            $mountain->active_hikers_count = (int) ($activeHikersMap[$mountain->id] ?? 0);
+        }
+
+        // 🚀 NEW: Data untuk peta kepadatan pendaki
+        $mountainDensity = GunungModel::whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->get(['id', 'nama_gunung', 'latitude', 'longitude', 'status'])
+            ->map(fn($m) => [
+                'name' => $m->nama_gunung,
+                'lat' => (float)$m->latitude,
+                'lng' => (float)$m->longitude,
+                'count' => (int)($activeHikersMap[$m->id] ?? 0),
+                'status' => $m->status
+            ]);
+
         $heroMountain = $featuredMountains->first();
 
-        // Ambil latest community photos (hanya 6 untuk preview)
         $recentPhotos = PhotoModel::with(['user', 'gunung'])
             ->where('status', 'approved')
             ->latest()
             ->take(6)
             ->get();
 
+        $liveFeed = ReportModel::with('gunung')
+            ->where('status', 'verified')
+            ->latest()
+            ->take(4)
+            ->get()
+            ->map(fn ($r) => [
+                'title'  => 'Laporan jalur terverifikasi',
+                'body'   => \Illuminate\Support\Str::limit($r->laporan ?? '', 120),
+                'gunung' => $r->gunung?->nama_gunung ?? 'Gunung',
+                'time'   => $r->created_at?->diffForHumans() ?? '',
+            ]);
+
         return view('user-portal.landing', compact(
             'stats',
             'featuredMountains',
             'recentPhotos',
-            'heroMountain'
+            'heroMountain',
+            'liveFeed',
+            'mountainDensity'
         ));
     }
 
-    /**
-     * Mountain Explorer - Browse gunung (LIMITED)
-     * 
-     * User bisa:
-     * - Lihat list gunung dengan search
-     * - Lihat info basic (nama, tinggi, lokasi)
-     * - Lihat 3 foto preview
-     * 
-     * User TIDAK bisa:
-     * - Lihat semua foto → "View all in app"
-     * - Lihat detail jalur → "Get trail details in app"
-     * - Favorite gunung → "Save favorites in app"
-     */
     public function exploreMountains(Request $request)
     {
         $search = $request->query('search');
 
-        // Query gunung dengan pagination
-        // Kenapa pagination: Tidak terlalu banyak data di web, encourage app download
         $mountains = GunungModel::withCount(['photos', 'reviews'])
-            ->when($search, function($query) use ($search) {
-                $query->where('nama_gunung', 'like', "%{$search}%")
-                      ->orWhere('lokasi', 'like', "%{$search}%");
+            ->when($search, function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('nama_gunung', 'like', "%{$search}%")
+                        ->orWhere('lokasi', 'like', "%{$search}%");
+                });
             })
             ->orderBy('nama_gunung')
-            ->paginate(12); // Sengaja 12 per page, tidak terlalu banyak
+            ->paginate(12)
+            ->withQueryString();
 
         return view('user-portal.mountains', compact('mountains', 'search'));
     }
 
-    /**
-     * Mountain Detail - Info gunung (PREVIEW ONLY)
-     * 
-     * Tampilkan:
-     * - Info basic (nama, tinggi, lokasi, status)
-     * - Rating average
-     * - 3 foto teratas (LIMITED)
-     * - 5 review teratas (LIMITED)
-     * 
-     * Friction points:
-     * - "Want to see 50+ more photos? → Download app"
-     * - "Read all reviews in app"
-     * - "Get detailed trail maps in app"
-     */
     public function mountainDetail($id)
     {
         $gunung = GunungModel::findOrFail($id);
 
-        // Hitung average rating
-        // Kenapa: Social proof penting untuk trust
-        $averageRating = $gunung->reviews()->avg('rating') ?? 0;
+        $averageRating = round((float) ($gunung->rating_avg ?: $gunung->reviews()->avg('rating') ?: 0), 1);
 
-        // Ambil HANYA 3 foto (limited preview)
-        // Kenapa: Tunjukkan kualitas tapi buat penasaran untuk lihat lebih banyak
         $photos = $gunung->photos()
             ->where('status', 'approved')
             ->latest()
@@ -126,8 +125,6 @@ class UserPortalController extends Controller
 
         $totalPhotos = $gunung->photos()->where('status', 'approved')->count();
 
-        // Ambil HANYA 5 review teratas (limited preview)
-        // Kenapa: Cukup untuk kasih gambaran, tapi tidak semua
         $reviews = $gunung->reviews()
             ->with('user')
             ->latest()
@@ -135,24 +132,19 @@ class UserPortalController extends Controller
             ->get();
 
         $totalReviews = $gunung->reviews()->count();
-
-        // Flag untuk tunjukkan "Download app" prompt
-        // Kenapa: User harus tahu ada lebih banyak content di app
         $hasMorePhotos = $totalPhotos > 3;
         $hasMoreReviews = $totalReviews > 5;
 
-        // --- FETCH LIVE WEATHER DATA (BMKG) ---
         $weatherData = null;
         try {
-            // Kita panggil internal method dari ApiWeatherController
-            $weatherController = app(\App\Http\Controllers\ApiWeatherController::class);
+            $weatherController = app(ApiWeatherController::class);
             $weatherResponse = $weatherController->show($id);
             $weatherJson = json_decode($weatherResponse->getContent(), true);
             if ($weatherJson && ($weatherJson['success'] ?? false)) {
                 $weatherData = $weatherJson['data'];
             }
         } catch (\Exception $e) {
-            \Log::warning("Weather fetch failed for public portal: " . $e->getMessage());
+            \Log::warning('Weather fetch failed for public portal: ' . $e->getMessage());
         }
 
         return view('user-portal.mountain-detail', compact(
@@ -168,147 +160,128 @@ class UserPortalController extends Controller
         ));
     }
 
-    /**
-     * Community Hub - Galeri foto (READ-ONLY)
-     * 
-     * User bisa:
-     * - Lihat latest 20 foto
-     * - Lihat like & comment count
-     * 
-     * User TIDAK bisa:
-     * - Upload foto → "Share in app"
-     * - Like atau comment → "Join community in app"
-     * - Filter by gunung → "Full feed in app"
-     */
-    public function community()
+    public function community(Request $request)
     {
-        // Ambil latest 20 foto (limited)
-        // Kenapa: Cukup untuk tunjukkan komunitas aktif, tapi buat penasaran
+        $gunungId = $request->query('gunung_id');
+        $mountains = GunungModel::orderBy('nama_gunung')->get(['id', 'nama_gunung']);
+
         $photos = PhotoModel::with(['user', 'gunung'])
             ->where('status', 'approved')
+            ->when($gunungId, fn ($q) => $q->where('gunung_id', $gunungId))
             ->withCount(['likes', 'comments'])
             ->latest()
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
-        // Total photos untuk social proof
         $totalPhotos = PhotoModel::where('status', 'approved')->count();
 
-        return view('user-portal.community', compact('photos', 'totalPhotos'));
+        return view('user-portal.community', compact('photos', 'totalPhotos', 'mountains', 'gunungId'));
     }
 
-    /**
-     * About Page - Tentang Mountrack
-     * 
-     * Tujuan: Brand storytelling + value proposition
-     * Konversi: Build trust → download app
-     */
+    public function leaderboard()
+    {
+        $users = User::withCount([
+                'photos' => fn($q) => $q->where('status', 'approved'),
+                'reviews',
+                'waterSources',
+                'trailReports'
+            ])
+            ->where('role', 'user')
+            ->get()
+            ->map(function ($user) {
+                $user->total_points = \App\Services\LeaderboardScoring::pointsFor($user);
+                $user->level = \App\Services\LeaderboardScoring::getLevelFor($user);
+                $user->badges = \App\Services\LeaderboardScoring::getBadgesFor($user);
+                return $user;
+            })
+            ->sortByDesc('total_points')
+            ->values()
+            ->take(20);
+
+        return view('user-portal.leaderboard', compact('users'));
+    }
+
     public function about()
     {
-        // Stats untuk social proof
         $stats = [
             'total_users' => User::count(),
             'total_mountains' => GunungModel::count(),
-            'successful_hikes' => 5000, // Bisa dari tracking nanti
-            'safety_rate' => 99, // Dari AI prediction success rate
+            'successful_hikes' => HikerManifest::where('status', 'completed')->count(),
+            'total_photos' => PhotoModel::where('status', 'approved')->count(),
         ];
 
         return view('user-portal.about', compact('stats'));
     }
 
-    /**
-     * Download Page - Pure CTA page
-     * 
-     * Tujuan: Final push untuk download app
-     * Konten: Benefits, testimonials, download links
-     */
     public function download()
     {
-        // Play Store link
-        $playStoreLink = 'https://play.google.com/store/apps/details?id=com.mountrack';
+        $playStoreLink = config('app.play_store_url', 'https://play.google.com/store/apps/details?id=com.mountrack');
 
-        // Features highlight
         $features = [
             [
                 'icon' => 'fa-location-arrow',
-                'title' => 'Live GPS Tracking',
-                'desc' => 'Track your hike in real-time with offline maps'
+                'title' => 'Pelacakan GPS Langsung',
+                'desc' => 'Lacak perjalanan dengan peta offline dan pemantauan keluarga',
             ],
             [
                 'icon' => 'fa-exclamation-triangle',
-                'title' => 'SOS Emergency Button',
-                'desc' => 'One-tap emergency alert to SAR team'
+                'title' => 'Tombol SOS Darurat',
+                'desc' => 'Satu ketukan untuk alert ke tim SAR dengan koordinat GPS',
             ],
             [
                 'icon' => 'fa-brain',
-                'title' => 'AI Safety Alerts',
-                'desc' => 'Predictive risk analysis to prevent accidents'
+                'title' => 'Peringatan Keselamatan AI',
+                'desc' => 'Analisis risiko untuk membantu mencegah kecelakaan',
             ],
             [
                 'icon' => 'fa-users',
-                'title' => 'Hiking Community',
-                'desc' => 'Join 10,000+ hikers, share photos & tips'
+                'title' => 'Komunitas Pendaki',
+                'desc' => 'Bagikan foto, review, dan tips jalur di seluruh Indonesia',
             ],
         ];
 
         return view('user-portal.download', compact('playStoreLink', 'features'));
     }
 
-    /**
-     * Trip Planner - Form sederhana/preview (Phase 2)
-     */
     public function tripPlanner()
     {
-        $mountains = GunungModel::orderBy('nama_gunung')->get();
+        $mountains = GunungModel::orderBy('nama_gunung')->get(['id', 'nama_gunung', 'tinggi_mdpl', 'status']);
         return view('user-portal.planner', compact('mountains'));
     }
 
-    /**
-     * Generate Trip Plan (Basic API/Logic)
-     */
-    public function generateTripPlan(Request $request)
+    public function generateTripPlan(Request $request, TripPlannerService $planner)
     {
-        $request->validate([
+        $validated = $request->validate([
             'gunung_id' => 'required|exists:gunungs,id',
             'duration' => 'required|integer|min:1|max:7',
             'skill_level' => 'required|in:beginner,intermediate,advanced',
+            'origin_city' => 'required|string|max:100',
         ]);
 
-        $gunung = GunungModel::findOrFail($request->gunung_id);
-        
-        // Logic lebih detail untuk demo presentasi
-        $isHard = $gunung->tinggi_mdpl > 3000 || $request->skill_level === 'beginner';
-        
-        $plan = [
-            'mountain' => $gunung->nama_gunung,
-            'height' => number_format($gunung->tinggi_mdpl) . ' mdpl',
-            'duration' => $request->duration . ' Days',
-            'difficulty' => $isHard ? 'Hard / Challenging' : 'Moderate',
-            'estimated_cost' => $isHard ? 'Rp 750.000 - Rp 1.500.000' : 'Rp 300.000 - Rp 600.000',
-            'itinerary' => [
-                'Day 1' => 'Basecamp preparation, registration, and climb to Pos 3.',
-                'Day 2' => 'Early morning summit attack, photo session, and descent to Basecamp.'
-            ],
-            'recommended_gear' => [
-                'Sepatu Hiking (Grip Minimal)', 'Jaket Windproof/Waterproof', 
-                'Headlamp (Baterai Cadangan)', 'Carrier 45L+', 'Sleeping Bag (Comfort 5°C)',
-                'Personal First Aid Kit', 'Trekking Pole'
-            ],
-        ];
+        $gunung = GunungModel::with(['jalurs', 'gears', 'aturans', 'kondisis', 'guides'])
+            ->findOrFail($validated['gunung_id']);
 
-        return response()->json($plan);
-    }
+        if ($gunung->status !== 'buka') {
+            return response()->json([
+                'message' => 'Gunung ini sedang ditutup untuk pendakian. Pilih gunung lain atau cek kembali nanti.',
+            ], 422);
+        }
 
-    /**
-     * Leaderboard - Ranking kontributor (Phase 2)
-     */
-    public function leaderboard()
-    {
-        // Ambil top 10 kontributor berdasarkan jumlah foto & review
-        $topContributors = User::withCount(['photos', 'reviews'])
-            ->orderByRaw('(photos_count + reviews_count) DESC')
-            ->take(10)
-            ->get();
+        try {
+            $plan = $planner->generate(
+                $gunung,
+                (int) $validated['duration'],
+                $validated['skill_level'],
+                $validated['origin_city']
+            );
 
-        return view('user-portal.leaderboard', compact('topContributors'));
+            return response()->json($plan, 200, [], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (\Throwable $e) {
+            \Log::error('Trip planner error: ' . $e->getMessage(), ['gunung_id' => $gunung->id]);
+
+            return response()->json([
+                'message' => 'Gagal membuat rencana. Pastikan database berjalan dan coba lagi.',
+            ], 500);
+        }
     }
 }

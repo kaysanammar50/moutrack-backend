@@ -12,7 +12,7 @@
         <div class="col-md-8">
             <div class="card glass-card">
                 <div class="card-body p-4">
-                    <form action="{{ url('/gear/update/'.$gear->id) }}" method="POST">
+                    <form action="{{ url('/gear/update/'.$gear->id) }}" method="POST" enctype="multipart/form-data">
                         @csrf
                         <div class="mb-3">
                             <label class="form-label text-white">Nama Peralatan</label>
@@ -34,8 +34,14 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label text-white">Icon URL (Opsional)</label>
-                            <input type="text" name="icon_url" class="form-control bg-dark text-white border-secondary" value="{{ $gear->icon_url }}">
+                            <label class="form-label text-white">Icon / Gambar Alat (Kosongkan jika tidak diubah)</label>
+                            <input type="file" name="icon_url" class="form-control bg-dark text-white border-secondary">
+                            @if($gear->icon_url)
+                                <div class="mt-2">
+                                    <small class="text-white-50 d-block mb-1">Icon saat ini:</small>
+                                    <img src="{{ asset('storage/' . $gear->icon_url) }}" alt="Icon" style="height: 50px;" class="rounded border border-secondary p-1">
+                                </div>
+                            @endif
                         </div>
 
                         <div class="d-grid gap-2 border-top border-secondary pt-4">

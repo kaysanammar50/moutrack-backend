@@ -1,6 +1,33 @@
 @extends('layouts.adventure')
 
 @section('content')
+<!-- Include CKEditor 5 -->
+<script src="https://cdn.ckeditor.com/ckeditor5/41.1.0/classic/ckeditor.js"></script>
+<style>
+    .ck-editor__editable {
+        min-height: 400px;
+        background-color: rgba(0,0,0,0.2) !important;
+        color: white !important;
+    }
+    .ck.ck-editor__main>.ck-editor__editable:not(.ck-focused) {
+        border-color: #444 !important;
+    }
+    .ck.ck-toolbar {
+        background-color: #222 !important;
+        border-color: #444 !important;
+    }
+    .ck.ck-button {
+        color: #ddd !important;
+    }
+    .ck.ck-button:hover {
+        background: #333 !important;
+    }
+    .ck.ck-button.ck-on {
+        background: #444 !important;
+        color: #fff !important;
+    }
+</style>
+
 <div class="row mb-5">
     <div class="col-12">
         <a href="{{ url('/emergency-toolkit') }}" class="btn btn-outline-secondary mb-3">
@@ -33,11 +60,11 @@
 
                     <div class="col-12">
                         <label class="form-label text-white-50 small fw-bold text-uppercase">Deskripsi / Prosedur</label>
-                        <textarea name="deskripsi" rows="8" class="form-control bg-transparent text-white border-secondary p-3" placeholder="Tuliskan prosedur langkah demi langkah..." required></textarea>
+                        <textarea name="deskripsi" id="editor" class="form-control bg-transparent text-white border-secondary p-3" placeholder="Tuliskan prosedur langkah demi langkah..."></textarea>
                     </div>
 
                     <div class="col-12">
-                        <label class="form-label text-white-50 small fw-bold text-uppercase">Foto Ilustrasi (Optional)</label>
+                        <label class="form-label text-white-50 small fw-bold text-uppercase">Foto Utama (Banner)</label>
                         <input type="file" name="foto" class="form-control bg-transparent text-white border-secondary p-3">
                     </div>
 
@@ -55,12 +82,30 @@
         <div class="glass-card p-4">
             <h5 class="text-white mb-4"><i class="fas fa-lightbulb text-warning me-2"></i>Tips Menulis</h5>
             <ul class="text-white-50 small d-flex flex-column gap-3">
-                <li>Gunakan bahasa yang **singkat dan jelas**.</li>
+                <li>Gunakan fitur **Copy-Paste** dari web, CKEditor akan menjaga format poin-poinnya.</li>
+                <li>Gunakan **Heading 2 atau 3** untuk memisahkan tahapan prosedur.</li>
                 <li>Fokus pada **langkah praktis** yang bisa dilakukan saat panik.</li>
                 <li>Panduan ini akan dibaca secara **offline** oleh pendaki di gunung.</li>
-                <li>Pastikan kategori sesuai agar mudah dicari di aplikasi.</li>
             </ul>
         </div>
     </div>
 </div>
+
+<script>
+    ClassicEditor
+        .create(document.querySelector('#editor'), {
+            toolbar: [ 'heading', '|', 'bold', 'italic', 'link', 'bulletedList', 'numberedList', 'blockQuote', 'insertTable', 'undo', 'redo' ],
+            heading: {
+                options: [
+                    { model: 'paragraph', title: 'Paragraph', class: 'ck-heading_paragraph' },
+                    { model: 'heading1', view: 'h1', title: 'Heading 1', class: 'ck-heading_heading1' },
+                    { model: 'heading2', view: 'h2', title: 'Heading 2', class: 'ck-heading_heading2' }
+                ]
+            }
+        })
+        .catch(error => {
+            console.error(error);
+        });
+</script>
 @endsection
+

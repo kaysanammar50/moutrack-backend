@@ -85,7 +85,7 @@
                                     @endif
                                 </div>
                                 <div class="col-md-9">
-                                     <input class="form-control bg-transparent text-white border-secondary" type="file" id="foto" name="foto">
+                                     <input class="form-control bg-transparent text-white border-secondary" type="file" id="foto" name="foto" accept="image/*">
                                      <div class="form-text text-white-50">Upload foto baru untuk mengganti.</div>
                                 </div>
                             </div>
@@ -102,4 +102,23 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('scripts')
+<script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        CKEDITOR.replace('deskripsi', {
+            uiColor: '#1E293B',
+            language: 'id',
+            removePlugins: 'elementspath',
+            resize_enabled: false,
+            height: 300,
+            contentsCss: [
+                'body { background-color: #0F172A; color: #F1F5F9; font-family: sans-serif; }',
+                'a { color: #10B981; }'
+            ]
+        });
+    });
+</script>
 @endsection

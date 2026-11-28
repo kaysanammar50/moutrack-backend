@@ -27,15 +27,17 @@ class ApiProfileController extends Controller
             ->get();
 
         foreach ($completedFavs as $fav) {
+            $climbDate = $fav->climb_date ?? now()->format('Y-m-d');
             $exists = \App\Models\ClimbingHistoryModel::where('user_id', $userId)
                 ->where('gunung_id', $fav->gunung_id)
+                ->where('tanggal_pendakian', $climbDate)
                 ->exists();
             
             if (!$exists) {
                 \App\Models\ClimbingHistoryModel::create([
                     'user_id' => $userId,
                     'gunung_id' => $fav->gunung_id,
-                    'tanggal_pendakian' => $fav->climb_date ?? now()->format('Y-m-d'),
+                    'tanggal_pendakian' => $climbDate,
                     'status' => 'success',
                     'catatan' => $fav->notes ?? 'Ditandai selesai dari favorit'
                 ]);
@@ -110,17 +112,95 @@ class ApiProfileController extends Controller
             'mountains_climbed' => (int) $totalClimbs,
             'total_reviews' => (int) $totalReviews,
             'helpful_votes' => (int) $helpfulVotes,
+            'total_points' => (int) \App\Services\LeaderboardScoring::pointsFor($user),
             'level' => $level,
-            'community_rank' => $userRank > 0 ? "#$userRank" : "Unranked",
-            'rank_title' => $rankName,
             'verified_reports' => $validContributions
         ];
+
+        // 6. AMBIL ACHIEVEMENTS
+        $achievements = \App\Models\UserAchievement::where('user_id', $userId)
+            ->orderBy('earned_at', 'desc')
+            ->get();
+
+        // 7. AMBIL HISTORY (Dikelompokkan berdasarkan Tahun)
+        $historiesRaw = \App\Models\ClimbingHistoryModel::with(['gunung', 'gunung.jalurs'])
+            ->where('user_id', $userId)
+            ->orderBy('tanggal_pendakian', 'desc')
+            ->get();
+
+        $historyGrouped = [];
+        foreach ($historiesRaw as $h) {
+            $year = date('Y', strtotime($h->tanggal_pendakian));
+            if (!isset($historyGrouped[$year])) {
+                $historyGrouped[$year] = [];
+            }
+
+            // Cari jalur utama gunung untuk menampilkan "via Jalur X"
+            $jalurNama = null;
+            if ($h->gunung && $h->gunung->jalurs && $h->gunung->jalurs->isNotEmpty()) {
+                $jalurNama = $h->gunung->jalurs->first()->nama_jalur;
+            }
+
+            // Gunakan catatan user jika ada kata 'via', atau fallback ke nama jalur DB
+            $viaText = null;
+            if (!empty($h->catatan) && stripos($h->catatan, 'via') !== false) {
+                $viaText = $h->catatan;
+            } elseif ($jalurNama) {
+                $viaText = 'via ' . $jalurNama;
+            }
+
+            $historyGrouped[$year][] = [
+                'id' => $h->id,
+                'gunung_id' => $h->gunung_id,
+                'gunung_nama' => $h->gunung ? $h->gunung->nama_gunung : 'Unknown',
+                'gunung_foto' => $h->gunung ? $h->gunung->foto_url : null,
+                'tinggi_mdpl' => $h->gunung ? (int)$h->gunung->tinggi_mdpl : null,
+                'max_altitude' => $h->gunung ? (int)$h->gunung->tinggi_mdpl : null,
+                'jalur_nama' => $jalurNama,
+                'via_text' => $viaText,
+                'lokasi' => $h->gunung ? $h->gunung->lokasi : null,
+                'tanggal' => $h->tanggal_pendakian,
+                'status' => $h->status,
+                'catatan' => $viaText ?? $h->catatan,
+            ];
+        }
+
+        // 8. AMBIL FAVORIT
+        $favorites = \App\Models\FavoriteModel::with('gunung')
+            ->where('id_user', $userId)
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->map(function ($fav) {
+                return [
+                    'id' => $fav->id_favorite,
+                    'gunung_id' => $fav->gunung_id,
+                    'gunung_nama' => $fav->gunung ? $fav->gunung->nama_gunung : 'Unknown',
+                    'gunung_foto' => $fav->gunung ? $fav->gunung->foto_url : null,
+                    'tinggi_mdpl' => $fav->gunung ? $fav->gunung->tinggi_mdpl : null,
+                ];
+            });
+
+        // 9. AMBIL FOTO GALERI PENDAKIAN
+        $photos = \App\Models\PhotoModel::where('user_id', $userId)
+            ->latest()
+            ->limit(10)
+            ->get()
+            ->map(function ($photo) {
+                return [
+                    'id' => $photo->id_photo,
+                    'photo_url' => $photo->photo_url,
+                ];
+            });
 
         return response()->json([
             'success' => true,
             'data' => [
                 'user' => $user,
-                'stats' => $stats
+                'stats' => $stats,
+                'achievements' => $achievements,
+                'history_grouped' => $historyGrouped,
+                'favorites' => $favorites,
+                'gallery' => $photos
             ]
         ], 200);
     }
@@ -158,24 +238,6 @@ class ApiProfileController extends Controller
         ], 200);
     }
 
-    /**
-     * ACHIEVEMENTS
-     * GET /api/profile/achievements
-     */
-    public function achievements(Request $request)
-    {
-        $user = $request->user();
-
-        // Fetch achievements (earned first)
-        $achievements = UserAchievement::where('user_id', $user->id_user)
-            ->orderBy('earned', 'desc')
-            ->get();
-
-        return response()->json([
-            'success' => true,
-            'data' => $achievements
-        ], 200);
-    }
 
     /**
      * MY PHOTOS (CONTRIBUTIONS)
@@ -223,8 +285,22 @@ class ApiProfileController extends Controller
             'gender' => 'nullable|in:L,P', 
             'phone_number' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:500',
-            'emergency_contact' => 'nullable|string|max:50',
+            'blood_type' => 'nullable|string|max:5',
+            'allergies' => 'nullable|string|max:500',
+            'medical_history' => 'nullable|string|max:1000',
+            'emergency_contact_name' => 'nullable|string|max:255',
+            'emergency_contact_phone' => 'nullable|string|max:20',
+            'weight' => 'nullable|numeric',
+            'height' => 'nullable|numeric',
         ];
+
+        // ✅ BUG-16 FIX: Gabungkan semua rules ke satu validation call
+        // Sebelumnya ada double validation (Validator::make + $request->validate() untuk foto),
+        // menyebabkan 2x validation run dan error messages inconsistent
+        if ($request->hasFile('photo')) {
+            $rules['photo'] = 'image|mimes:jpeg,png,jpg,gif|max:2048';
+        }
+
 
         $validator = \Illuminate\Support\Facades\Validator::make($request->all(), $rules);
 
@@ -238,10 +314,6 @@ class ApiProfileController extends Controller
 
         // --- HANDLE PHOTO UPLOAD (Multipart/Form-Data) ---
         if ($request->hasFile('photo')) {
-            $request->validate([
-                'photo' => 'image|mimes:jpeg,png,jpg,gif|max:2048' // Max 2MB
-            ]);
-
             $file = $request->file('photo');
             // 🛡️ Sanitize filename — hindari path traversal & karakter aneh
             $filename = time() . '_' . \Illuminate\Support\Str::random(10) . '.' . $file->getClientOriginalExtension();
@@ -260,6 +332,7 @@ class ApiProfileController extends Controller
              $user->avatar = $request->avatar;
         }
 
+
         // Update fields if provided
         if ($request->has('name')) $user->name = $request->name;
         if ($request->has('username')) $user->username = $request->username;
@@ -267,7 +340,13 @@ class ApiProfileController extends Controller
         if ($request->has('gender')) $user->gender = $request->gender;
         if ($request->has('phone_number')) $user->phone_number = $request->phone_number;
         if ($request->has('address')) $user->address = $request->address;
-        if ($request->has('emergency_contact')) $user->emergency_contact = $request->emergency_contact;
+        if ($request->has('blood_type')) $user->blood_type = $request->blood_type;
+        if ($request->has('allergies')) $user->allergies = $request->allergies;
+        if ($request->has('medical_history')) $user->medical_history = $request->medical_history;
+        if ($request->has('emergency_contact_name')) $user->emergency_contact_name = $request->emergency_contact_name;
+        if ($request->has('emergency_contact_phone')) $user->emergency_contact_phone = $request->emergency_contact_phone;
+        if ($request->has('weight')) $user->weight = $request->weight;
+        if ($request->has('height')) $user->height = $request->height;
         
         // 🛡️ UPDATE PASSWORD — WAJIB verifikasi password lama dulu
         if ($request->filled('password')) {
@@ -288,5 +367,23 @@ class ApiProfileController extends Controller
             'message' => 'Profil berhasil diperbarui',
             'data' => $user
         ], 200);
+    }
+
+    /**
+     * MY ACHIEVEMENTS
+     * GET /api/profile/achievements
+     */
+    public function achievements(Request $request)
+    {
+        $user = $request->user();
+        
+        $achievements = UserAchievement::where('user_id', $user->id_user)
+            ->orderBy('earned_at', 'desc')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $achievements
+        ]);
     }
 }

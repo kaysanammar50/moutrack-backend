@@ -37,6 +37,10 @@ class MapImportController extends Controller
             'altitude' => 'nullable|integer',
             'type' => 'required|string',
             'description' => 'nullable|string',
+            'foto' => 'nullable|image|max:5120',
+            'urutan' => 'nullable|integer|min:0',
+            'estimasi_menit' => 'nullable|integer|min:0',
+            'jarak_meter' => 'nullable|integer|min:0',
         ]);
 
         $jalur = JalurModel::findOrFail($id);
@@ -44,6 +48,11 @@ class MapImportController extends Controller
 
         if ($user->role !== 'admin' && $user->gunung_id != $jalur->gunung_id) {
             abort(403, 'Akses ditolak.');
+        }
+
+        $fotoPath = null;
+        if ($request->hasFile('foto')) {
+            $fotoPath = $request->file('foto')->store('checkpoint_foto', 'public');
         }
 
         CheckpointModel::create([
@@ -54,9 +63,58 @@ class MapImportController extends Controller
             'altitude' => $request->altitude,
             'type' => $request->type,
             'description' => $request->description,
+            'foto' => $fotoPath,
+            'urutan' => $request->input('urutan', 0),
+            'estimasi_menit' => $request->estimasi_menit,
+            'jarak_meter' => $request->jarak_meter,
         ]);
 
         return back()->with('success', 'Checkpoint berhasil ditambahkan.');
+    }
+
+    /**
+     * Update foto / metadata checkpoint
+     */
+    public function updateCheckpoint(Request $request, $id)
+    {
+        $request->validate([
+            'name' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'foto' => 'nullable|image|max:5120',
+            'urutan' => 'nullable|integer|min:0',
+            'estimasi_menit' => 'nullable|integer|min:0',
+            'jarak_meter' => 'nullable|integer|min:0',
+        ]);
+
+        $checkpoint = CheckpointModel::findOrFail($id);
+        $jalur = JalurModel::findOrFail($checkpoint->jalur_id);
+        $user = Auth::user();
+
+        if ($user->role !== 'admin' && $user->gunung_id != $jalur->gunung_id) {
+            abort(403, 'Akses ditolak.');
+        }
+
+        if ($request->filled('name')) {
+            $checkpoint->nama_checkpoint = $request->name;
+        }
+        if ($request->has('description')) {
+            $checkpoint->description = $request->description;
+        }
+        if ($request->filled('urutan')) {
+            $checkpoint->urutan = $request->urutan;
+        }
+        if ($request->filled('estimasi_menit')) {
+            $checkpoint->estimasi_menit = $request->estimasi_menit;
+        }
+        if ($request->filled('jarak_meter')) {
+            $checkpoint->jarak_meter = $request->jarak_meter;
+        }
+        if ($request->hasFile('foto')) {
+            $checkpoint->foto = $request->file('foto')->store('checkpoint_foto', 'public');
+        }
+        $checkpoint->save();
+
+        return back()->with('success', 'Checkpoint berhasil diperbarui.');
     }
 
     /**

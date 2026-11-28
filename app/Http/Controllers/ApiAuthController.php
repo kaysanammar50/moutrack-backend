@@ -3,14 +3,88 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Models\UserAchievement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
+use Google\Client as GoogleClient;
 
 class ApiAuthController extends Controller
 {
+    /**
+     * GOOGLE LOGIN (JSON VERSION)
+     * POST /api/auth/google
+     * 
+     * Menerima idToken dari Android, memverifikasi ke Google, 
+     * dan memberikan token akses Mountrack.
+     */
+    public function googleLogin(Request $request)
+    {
+        $request->validate([
+            'idToken' => 'required|string',
+        ]);
+
+        $idToken = $request->idToken;
+        $clientId = config('services.google.client_id');
+
+        $client = new GoogleClient(['client_id' => $clientId]);
+        $payload = $client->verifyIdToken($idToken);
+
+        if ($payload) {
+            $googleId = $payload['sub'];
+            $email = $payload['email'];
+            $name = $payload['name'];
+            $picture = $payload['picture'] ?? null;
+
+            // Cari user berdasarkan email (karena login via Google)
+            $user = User::where('email', $email)->first();
+
+            if (!$user) {
+                // Register user baru via Google
+                $user = User::create([
+                    'name' => $name,
+                    'email' => $email,
+                    'username' => 'g_' . explode('@', $email)[0] . rand(10, 99),
+                    'password' => Hash::make(\Illuminate\Support\Str::random(16)), // Random password
+                    'avatar' => $picture,
+                    'active' => true,
+                    'member_since' => Carbon::now(),
+                    'hiking_level' => 'Beginner',
+                    'google_id' => $googleId, 
+                ]);
+                
+                $user->role = 'user';
+                $user->save();
+            } else {
+                // Update google_id jika belum ada
+                if (empty($user->google_id)) {
+                    $user->google_id = $googleId;
+                    $user->save();
+                }
+                
+                // Update avatar jika pake Google (optional)
+                if ($picture && (empty($user->avatar) || str_contains($user->avatar, 'ui-avatars.com'))) {
+                    $user->avatar = $picture;
+                    $user->save();
+                }
+            }
+
+            // Generate token Sanctum
+            $token = $user->createToken('auth_token')->plainTextToken;
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Login Google berhasil',
+                'token' => $token,
+                'data' => $user
+            ]);
+        } else {
+            return response()->json([
+                'success' => false,
+                'message' => 'Token Google tidak valid'
+            ], 401);
+        }
+    }
     /**
      * REGISTER (JSON VERSION)
      * POST /api/register
@@ -44,7 +118,7 @@ class ApiAuthController extends Controller
         // Validasi input
         $request->validate([
             'username' => 'required|string|unique:users,username|min:3',
-            'password' => 'required|string|min:6',
+            'password' => 'required|string|min:8',
             'name' => 'required|string|min:3',
             'email' => 'required|email|unique:users,email',
             'avatar' => 'nullable|string|url', // Sekarang terima URL string
@@ -87,8 +161,6 @@ class ApiAuthController extends Controller
         $user->role = 'user';
         $user->save();
 
-        // Buat default achievements untuk user baru
-        $this->createDefaultAchievements($user->id_user);
 
         // Generate token untuk autentikasi
         $token = $user->createToken('auth_token')->plainTextToken;
@@ -221,7 +293,6 @@ class ApiAuthController extends Controller
      */
     public function getProfile(Request $request)
     {
-        // Ambil user yang sedang login
         $user = $request->user();
 
         // Load relasi (eager loading untuk performa)
@@ -231,11 +302,31 @@ class ApiAuthController extends Controller
             'achievements'
         ]);
 
-        // Hitung statistik user
+        // Hitung statistik user dari tabel real (bukan hardcoded)
+        $totalClimbs = \App\Models\ClimbingHistoryModel::where('user_id', $user->id_user)
+            ->where('status', 'success')
+            ->count();
+
+        $totalReviews = \App\Models\ReviewModel::where('user_id', $user->id_user)->count();
+        $helpfulVotes = \App\Models\ReviewModel::where('user_id', $user->id_user)->sum('helpful_count');
+
+        $recentActivities = \App\Models\ClimbingHistoryModel::where('user_id', $user->id_user)
+            ->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get()
+            ->map(function ($history) {
+                return [
+                    'type' => 'climbing',
+                    'gunung_id' => $history->gunung_id,
+                    'tanggal' => $history->tanggal_pendakian,
+                    'status' => $history->status
+                ];
+            })->toArray();
+
         $stats = [
-            'mountains_climbed' => 0, // Sementara 0 (tabel activities belum ada)
-            'total_reviews' => $user->total_reviews,
-            'helpful_votes' => $user->helpful_votes
+            'mountains_climbed' => $totalClimbs,
+            'total_reviews' => $totalReviews,
+            'helpful_votes' => $helpfulVotes
         ];
 
         return response()->json([
@@ -244,7 +335,7 @@ class ApiAuthController extends Controller
                 'user' => $user,
                 'stats' => $stats,
                 'achievements' => $user->achievements,
-                'recent_activities' => [] // Kosong dulu
+                'recent_activities' => $recentActivities
             ]
         ], 200);
     }
@@ -298,62 +389,4 @@ class ApiAuthController extends Controller
         ], 200);
     }
 
-    /**
-     * PRIVATE FUNCTION
-     * Buat default achievements untuk user baru
-     * 
-     * PENJELASAN:
-     * - Dipanggil otomatis pas register
-     * - Buat 6 achievement kosong (earned = false)
-     * - Nanti bisa di-unlock kalau user mencapai target
-     */
-    private function createDefaultAchievements($userId)
-    {
-        $achievements = [
-            [
-                'achievement_type' => 'first_summit',
-                'title' => 'First Summit',
-                'description' => 'Completed your first mountain climb',
-                'earned' => false
-            ],
-            [
-                'achievement_type' => 'review_master',
-                'title' => 'Review Master',
-                'description' => 'Written 5+ detailed reviews',
-                'earned' => false
-            ],
-            [
-                'achievement_type' => 'explorer',
-                'title' => 'Explorer',
-                'description' => 'Added 10+ mountains to favorites',
-                'earned' => false
-            ],
-            [
-                'achievement_type' => 'expert_climber',
-                'title' => 'Expert Climber',
-                'description' => 'Climbed 10+ mountains',
-                'earned' => false
-            ],
-            [
-                'achievement_type' => 'community_helper',
-                'title' => 'Community Helper',
-                'description' => 'Received 100+ helpful votes',
-                'earned' => false
-            ],
-            [
-                'achievement_type' => 'peak_master',
-                'title' => 'Peak Master',
-                'description' => 'Climbed 20+ mountains',
-                'earned' => false
-            ]
-        ];
-
-        // Insert semua achievements ke database
-        foreach ($achievements as $achievement) {
-            UserAchievement::create([
-                'user_id' => $userId,
-                ...$achievement
-            ]);
-        }
-    }
 }

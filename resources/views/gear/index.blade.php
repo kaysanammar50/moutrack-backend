@@ -7,8 +7,8 @@
     {{-- Page Header --}}
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="h2 page-title text-white mb-1">Inventory Hub</h1>
-            <p class="text-white-50 small mb-0">Master peralatan & aset SAR dalam satu manajemen.</p>
+            <h1 class="h2 page-title text-white mb-1 fw-bold">Inventory Hub</h1>
+            <p class="text-white small mb-0 opacity-75">Master peralatan & aset SAR dalam satu manajemen.</p>
         </div>
     </div>
 
@@ -58,7 +58,18 @@
                         @forelse($gears as $index => $gear)
                         <tr>
                             <td class="text-center text-white-50">{{ $gears->firstItem() + $index }}</td>
-                            <td class="text-white fw-semibold">{{ $gear->nama_gear }}</td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    @if($gear->icon_url)
+                                        <img src="{{ asset('storage/' . $gear->icon_url) }}" alt="" class="me-2 rounded bg-dark border border-secondary p-1" style="width: 32px; height: 32px; object-fit: contain;">
+                                    @else
+                                        <div class="me-2 rounded bg-dark border border-secondary d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                            <i class="fas fa-box text-white-50 small"></i>
+                                        </div>
+                                    @endif
+                                    <span class="text-white fw-semibold">{{ $gear->nama_gear }}</span>
+                                </div>
+                            </td>
                             <td>
                                 @php
                                     $badgeClass = match($gear->kategori) {
@@ -69,7 +80,7 @@
                                 @endphp
                                 <span class="badge {{ $badgeClass }}" style="font-size:0.65rem;">{{ $gear->kategori }}</span>
                             </td>
-                            <td class="text-white-50 small">{{ Str::limit($gear->deskripsi, 55) }}</td>
+                            <td class="text-white small opacity-75">{{ Str::limit($gear->deskripsi, 55) }}</td>
                             <td class="text-center">
                                 <div class="btn-group" role="group">
                                     <a href="{{ url('/gear/edit/'.$gear->id) }}" class="btn btn-warning btn-sm text-dark" title="Edit"><i class="bi bi-pencil"></i></a>
@@ -103,7 +114,7 @@
         <div class="glass-card p-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h5 class="text-white fw-bold mb-0"><i class="fas fa-helicopter me-2 text-warning"></i>Aset SAR</h5>
-                <small class="text-white-50">Aset dapat dikelola di panel Signal Monitoring</small>
+                <small class="text-white opacity-75">Aset dapat dikelola di panel Signal Monitoring</small>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0" style="font-size: 0.85rem;">

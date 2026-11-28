@@ -16,7 +16,7 @@
                         <p class="mb-0 extra-small opacity-75">IMMEDIATE DEPLOYMENT REQUIRED • COORDINATES DETECTED</p>
                     </div>
                 </div>
-                <a href="{{ url('/sos') }}" class="btn btn-light fw-black px-4 py-2 text-danger">RESPOND NOW</a>
+                <a href="{{ url('/sos-center') }}" class="btn btn-light fw-black px-4 py-2 text-danger">RESPOND NOW</a>
             </div>
         </div>
     </div>
@@ -50,22 +50,6 @@
             </div>
         </div>
         <div class="col-12 col-md-4 text-md-end d-flex justify-content-md-end align-items-center gap-2">
-            <!-- Theme Toggle -->
-            <button id="themeToggle" class="btn btn-sm btn-outline-light rounded-circle p-0" style="width: 36px; height: 36px;" title="Toggle Theme">
-                <i class="fas fa-sun" id="themeIcon"></i>
-            </button>
-            
-            <!-- Language Switcher -->
-            <div class="dropdown">
-                <button class="btn btn-sm btn-outline-light rounded-circle p-0 dropdown-toggle" style="width: 36px; height: 36px;" type="button" id="langDropdown" data-bs-toggle="dropdown" title="Language">
-                    <i class="fas fa-globe"></i>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end glass-card border-secondary" style="min-width: 120px;">
-                    <li><a class="dropdown-item {{ app()->getLocale() == 'id' ? 'active' : '' }}" href="{{ url('lang/id') }}">🇮🇩 Indonesia</a></li>
-                    <li><a class="dropdown-item {{ app()->getLocale() == 'en' ? 'active' : '' }}" href="{{ url('lang/en') }}">🇬🇧 English</a></li>
-                </ul>
-            </div>
-            
             <div class="live-clock px-3 py-1 rounded-pill glass-card border border-secondary text-white-50 small d-none d-sm-block">
                 <i class="far fa-clock me-2 text-emerald"></i> <span id="realtime-clock" style="font-size: 0.75rem;">SCANNING...</span>
             </div>
@@ -92,19 +76,29 @@
         <div class="col-12">
             <div class="d-flex flex-wrap gap-2">
                 @if(Auth::user()->role == 'sar')
-                    <a href="{{ url('/sos') }}" class="btn btn-glow-danger flex-grow-1 py-3 px-3 hvr-grow" style="font-size: 0.9rem; font-weight: 800;">
+                    <a href="{{ url('/sos-center') }}" class="btn btn-glow-danger flex-grow-1 py-3 px-3 hvr-grow" style="font-size: 0.9rem; font-weight: 800;">
                         <i class="fas fa-ambulance me-2"></i> EMERGENCY RESPONSE (SOS)
                     </a>
-                    <a href="{{ url('/report') }}" class="btn btn-glow-emerald py-3 px-4 text-white hvr-grow" style="font-size: 0.9rem; font-weight: 800;">
+                    <a href="{{ route('validation.index') }}" class="btn btn-glow-emerald py-3 px-4 text-white hvr-grow" style="font-size: 0.9rem; font-weight: 800;">
                         <i class="fas fa-clipboard-list"></i>
                     </a>
                 @elseif(Auth::user()->role == 'officer')
-                    <a href="{{ url('/report') }}" class="btn btn-glow-emerald flex-grow-1 py-3 px-3 text-white hvr-grow" style="font-size: 0.9rem; font-weight: 800;">
+                    <a href="{{ route('validation.index') }}" class="btn btn-glow-emerald flex-grow-1 py-3 px-3 text-white hvr-grow" style="font-size: 0.9rem; font-weight: 800;">
                         <i class="fas fa-clipboard-list me-2"></i> {{ __('dashboard.field_report_mgmt') }}
                     </a>
                     <a href="{{ url('/guide') }}" class="btn btn-glow-warning flex-grow-1 py-3 px-3 hvr-grow" style="font-size: 0.9rem; font-weight: 800;">
                         <i class="fas fa-users-cog me-2"></i> {{ __('dashboard.guide_deployment') }}
                     </a>
+                    
+                    @if(Auth::user()->gunung)
+                    <form action="{{ route('gunung.toggleStatus', Auth::user()->gunung_id) }}" method="POST" class="flex-grow-1">
+                        @csrf
+                        <button type="submit" class="btn {{ Auth::user()->gunung->status == 'buka' ? 'btn-danger' : 'btn-success' }} w-100 py-3 hvr-grow fw-black" style="font-size: 0.9rem;">
+                            <i class="fas {{ Auth::user()->gunung->status == 'buka' ? 'fa-lock' : 'fa-lock-open' }} me-2"></i>
+                            {{ Auth::user()->gunung->status == 'buka' ? 'TUTUP JALUR SEKARANG' : 'BUKA JALUR SEKARANG' }}
+                        </button>
+                    </form>
+                    @endif
                 @else
                     <a href="{{ url('/sos-center') }}" class="btn btn-glow-danger flex-grow-1 py-2 px-3 text-white hvr-grow" style="font-size: 0.8rem; font-weight: 800;">
                         <i class="fas fa-ambulance me-2"></i> {{ __('dashboard.sos_ops') }}
@@ -225,13 +219,22 @@
                             </div>
                             @foreach($hikerRisks as $userId => $risks)
                                 @foreach($risks as $risk)
-                                <div class="risk-alert mb-2 p-2 bg-dark rounded">
-                                    <span class="badge bg-{{ $risk['level'] == 'high' ? 'danger' : ($risk['level'] == 'medium' ? 'warning' : 'info') }} me-2">
-                                        {{ $risk['level'] == 'high' ? 'TINGGI' : ($risk['level'] == 'medium' ? 'SEDANG' : 'RENDAH') }}
-                                    </span>
-                                    <strong>{{ $risk['type'] }}</strong>: {{ $risk['message'] }}
-                                    <div class="small text-muted mt-1">
-                                        <i class="fas fa-lightbulb"></i> Rekomendasi: {{ $risk['action'] }}
+                                <div class="risk-alert mb-3 p-3 rounded border-start border-4 {{ $risk['level'] === 'high' ? 'bg-danger bg-opacity-10 border-danger' : 'bg-warning bg-opacity-10 border-warning' }}">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <span class="badge {{ $risk['level'] === 'high' ? 'bg-danger' : 'bg-warning' }} mb-2">
+                                                {{ strtoupper($risk['level']) }} RISK
+                                            </span>
+                                            <h6 class="text-white fw-bold mb-1">{{ $risk['type'] }}</h6>
+                                            <p class="text-white-50 small mb-2">{{ $risk['message'] }}</p>
+                                            <div class="bg-dark bg-opacity-50 p-2 rounded">
+                                                <small class="text-success fw-bold"><i class="fas fa-bolt me-1"></i> TINDAKAN SAR:</small>
+                                                <p class="text-white small mb-0">{{ $risk['action'] }}</p>
+                                            </div>
+                                        </div>
+                                        @if(isset($risk['is_ai']))
+                                            <span class="badge bg-primary rounded-pill small">AI ANALYZED</span>
+                                        @endif
                                     </div>
                                 </div>
                                 @endforeach
@@ -284,28 +287,30 @@
                         </a>
                     </div>
                     
-                    <!-- 🎮 DEMO BUTTONS (Exhibition Mode) -->
-                    <div class="demo-buttons mt-3 p-3 bg-dark rounded border border-warning">
-                        <div class="d-flex align-items-center mb-2">
-                            <i class="fas fa-gamepad text-warning me-2"></i>
-                            <small class="text-warning fw-bold">DEMO MODE - Trigger Emergency Scenarios</small>
+                    @if(app()->environment('local', 'testing'))
+                        <!-- 🎮 DEMO BUTTONS (Exhibition Mode) -->
+                        <div class="demo-buttons mt-3 p-3 bg-dark rounded border border-warning">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-gamepad text-warning me-2"></i>
+                                <small class="text-warning fw-bold">DEMO MODE - Trigger Emergency Scenarios</small>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button class="btn btn-sm btn-outline-warning demo-trigger" data-type="fatigue">
+                                    <i class="fas fa-bed me-1"></i> Fatigue
+                                </button>
+                                <button class="btn btn-sm btn-outline-info demo-trigger" data-type="low_battery">
+                                    <i class="fas fa-battery-quarter me-1"></i> Low Battery
+                                </button>
+                                <button class="btn btn-sm btn-outline-purple demo-trigger" data-type="altitude_sickness" style="border-color: #8b5cf6; color: #8b5cf6;">
+                                    <i class="fas fa-mountain me-1"></i> Altitude Sick
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger demo-trigger" data-type="sos">
+                                    <i class="fas fa-exclamation-triangle me-1"></i> SOS
+                                </button>
+                            </div>
+                            <small class="text-muted d-block mt-2"><i class="fas fa-sync-alt me-1"></i> Refresh page after clicking to see AI alerts</small>
                         </div>
-                        <div class="d-flex flex-wrap gap-2">
-                            <button class="btn btn-sm btn-outline-warning demo-trigger" data-type="fatigue">
-                                <i class="fas fa-bed me-1"></i> Fatigue
-                            </button>
-                            <button class="btn btn-sm btn-outline-info demo-trigger" data-type="low_battery">
-                                <i class="fas fa-battery-quarter me-1"></i> Low Battery
-                            </button>
-                            <button class="btn btn-sm btn-outline-purple demo-trigger" data-type="altitude_sickness" style="border-color: #8b5cf6; color: #8b5cf6;">
-                                <i class="fas fa-mountain me-1"></i> Altitude Sick
-                            </button>
-                            <button class="btn btn-sm btn-outline-danger demo-trigger" data-type="sos">
-                                <i class="fas fa-exclamation-triangle me-1"></i> SOS
-                            </button>
-                        </div>
-                        <small class="text-muted d-block mt-2"><i class="fas fa-sync-alt me-1"></i> Refresh page after clicking to see AI alerts</small>
-                    </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -466,11 +471,11 @@
         transition: background 0.3s ease;
     }
     
-    [data-theme="dark"] .command-center-wrapper {
+    body:not(.light-mode) .command-center-wrapper {
         background: radial-gradient(circle at top right, #1e293b 0%, #020617 100%);
     }
     
-    [data-theme="light"] .command-center-wrapper {
+    body.light-mode .command-center-wrapper {
         background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
     }
     
@@ -482,9 +487,10 @@
         transition: background 0.3s ease, border-color 0.3s ease;
     }
     
-    [data-theme="light"] .glass-card {
-        border: 1px solid rgba(0,0,0,0.08);
-        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    body.light-mode .glass-card {
+        background: rgba(255, 255, 255, 0.8) !important;
+        border: 1px solid rgba(0, 0, 0, 0.08) !important;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
     }
     
     .glass-card-dark { 
@@ -493,7 +499,7 @@
         transition: background 0.3s ease;
     }
     
-    [data-theme="light"] .glass-card-dark {
+    body.light-mode .glass-card-dark {
         background: rgba(241, 245, 249, 0.95);
         border: 1px solid rgba(0,0,0,0.06);
     }
@@ -501,7 +507,7 @@
     .tactical-card { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
     .tactical-card:hover { transform: translateY(-3px) scale(1.01); border-color: rgba(255,255,255,0.12); box-shadow: 0 15px 40px rgba(0,0,0,0.6); }
     
-    [data-theme="light"] .tactical-card:hover {
+    body.light-mode .tactical-card:hover {
         box-shadow: 0 15px 40px rgba(0,0,0,0.15);
     }
     
@@ -510,11 +516,11 @@
         transition: color 0.3s ease;
     }
     
-    [data-theme="light"] .text-white {
+    body.light-mode .text-white {
         color: #0f172a !important;
     }
     
-    [data-theme="light"] .text-white-50 {
+    body.light-mode .text-white-50 {
         color: rgba(15, 23, 42, 0.6) !important;
     }
     
@@ -535,7 +541,7 @@
     /* Badges & Indicators */
     .trend-badge { font-size: 0.6rem; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 4px; background: rgba(255,255,255,0.05); }
     
-    [data-theme="light"] .trend-badge {
+    body.light-mode .trend-badge {
         background: rgba(0,0,0,0.05);
     }
     
@@ -564,89 +570,82 @@
     .scroll-feed::-webkit-scrollbar { width: 4px; }
     .scroll-feed::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
     
-    [data-theme="light"] .scroll-feed::-webkit-scrollbar-thumb {
+    body.light-mode .scroll-feed::-webkit-scrollbar-thumb {
         background: rgba(0,0,0,0.2);
     }
     
     /* Dropdown Styling */
-    [data-theme="light"] .dropdown-menu {
+    body.light-mode .dropdown-menu {
         background: white;
         border: 1px solid rgba(0,0,0,0.1);
     }
     
-    [data-theme="light"] .dropdown-item {
+    body.light-mode .dropdown-item {
         color: #0f172a;
     }
     
-    [data-theme="light"] .dropdown-item:hover {
+    body.light-mode .dropdown-item:hover {
         background: rgba(16, 185, 129, 0.1);
     }
     
-    [data-theme="light"] .dropdown-item.active {
+    body.light-mode .dropdown-item.active {
         background: var(--emerald);
         color: white;
     }
 </style>
 
-<link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
-<script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-        // --- THEME TOGGLE LOGIC ---
-        const themeToggle = document.getElementById('themeToggle');
-        const themeIcon = document.getElementById('themeIcon');
-        const currentTheme = localStorage.getItem('dashboard-theme') || 'dark';
-        
-        // Apply saved theme
-        document.documentElement.setAttribute('data-theme', currentTheme);
-        updateThemeIcon(currentTheme);
-        
-        function updateThemeIcon(theme) {
-            if (theme === 'light') {
-                themeIcon.classList.remove('fa-sun');
-                themeIcon.classList.add('fa-moon');
-            } else {
-                themeIcon.classList.remove('fa-moon');
-                themeIcon.classList.add('fa-sun');
-            }
-        }
-        
-        themeToggle.addEventListener('click', function() {
-            const newTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', newTheme);
-            localStorage.setItem('dashboard-theme', newTheme);
-            updateThemeIcon(newTheme);
-        });
+        // --- THEME REMOVED (Handled by Global Layout) ---
+
         
         // --- TACTICAL MINI MAP INITIALIZATION ---
         const activeSignals = {!! json_encode($activeSignals) !!};
         const hasAssignment = {{ $assignedGunungId ? 'true' : 'false' }};
         const assignedGunung = {!! $assignedGunungId ? json_encode(Auth::user()->gunung) : 'null' !!};
 
-        const mapCenter = hasAssignment && assignedGunung 
-            ? [parseFloat(assignedGunung.longitude), parseFloat(assignedGunung.latitude)]
+        function sanitizeMapCenter(lng, lat) {
+            var lngNum = parseFloat(lng);
+            var latNum = parseFloat(lat);
+            if (!isFinite(lngNum) || !isFinite(latNum)) return null;
+            if (latNum < -90 || latNum > 90 || lngNum < -180 || lngNum > 180) return null;
+            return [lngNum, latNum];
+        }
+
+        const mapCenter = (hasAssignment && assignedGunung)
+            ? (sanitizeMapCenter(assignedGunung.longitude, assignedGunung.latitude) || [118.0149, -2.5489])
             : [118.0149, -2.5489]; // Indo Center
         
-        const tacticalMap = new maplibregl.Map({
-            container: 'tacticalMiniMap',
-            style: {
-                "version": 8,
-                "sources": {
-                    "satellite": {
-                        "type": "raster",
-                        "tiles": ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-                        "tileSize": 256
-                    }
+        let tacticalMap = null;
+        try {
+            tacticalMap = new maplibregl.Map({
+                container: 'tacticalMiniMap',
+                style: {
+                    "version": 8,
+                    "sources": {
+                        "satellite": {
+                            "type": "raster",
+                            "tiles": ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+                            "tileSize": 256
+                        }
+                    },
+                    "layers": [{ "id": "satellite", "type": "raster", "source": "satellite" }]
                 },
-                "layers": [{ "id": "satellite", "type": "raster", "source": "satellite" }]
-            },
-            center: mapCenter,
-            zoom: hasAssignment ? 12 : 4,
-            pitch: hasAssignment ? 45 : 0
-        });
+                center: mapCenter,
+                zoom: hasAssignment ? 12 : 4,
+                pitch: hasAssignment ? 45 : 0,
+                failIfMajorPerformanceCaveat: false
+            });
+        } catch (mapErr) {
+            console.error('[Dashboard] Tactical map init failed:', mapErr);
+            var mapEl = document.getElementById('tacticalMiniMap');
+            if (mapEl) {
+                mapEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;background:#0f172a;color:#94a3b8;font-size:13px;">Peta tidak tersedia</div>';
+            }
+        }
 
-        tacticalMap.on('load', function() {
+        if (tacticalMap) { tacticalMap.on('load', function() {
             // Add Signal Data
             const features = activeSignals.map(s => ({
                 'type': 'Feature',
@@ -670,7 +669,7 @@
                     'circle-stroke-color': '#fff'
                 }
             });
-        });
+        }); }
 
         // --- DASHBOARD CHARTS & LOGIC ---
         Chart.defaults.color = '#94a3b8';
@@ -750,36 +749,38 @@
         setInterval(updateClock, 1000);
         updateClock();
 
-        // 🎮 DEMO EMERGENCY TRIGGER BUTTONS
-        document.querySelectorAll('.demo-trigger').forEach(btn => {
-            btn.addEventListener('click', function() {
-                const type = this.dataset.type;
-                const originalText = this.innerHTML;
-                this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Triggering...';
-                this.disabled = true;
+        @if(app()->environment('local', 'testing'))
+            // 🎮 DEMO EMERGENCY TRIGGER BUTTONS
+            document.querySelectorAll('.demo-trigger').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const type = this.dataset.type;
+                    const originalText = this.innerHTML;
+                    this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Triggering...';
+                    this.disabled = true;
 
-                fetch('{{ route("api.demo.emergency") }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    credentials: 'same-origin',
-                    body: JSON.stringify({ type: type })
-                })
-                .then(res => res.json())
-                .then(data => {
-                    alert('✅ ' + data.message + '\n\nRefresh the page to see AI alerts!');
-                    this.innerHTML = originalText;
-                    this.disabled = false;
-                })
-                .catch(err => {
-                    alert('❌ Error: ' + err.message);
-                    this.innerHTML = originalText;
-                    this.disabled = false;
+                    fetch('{{ route("api.demo.emergency") }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ type: type })
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        alert('✅ ' + data.message + '\n\nRefresh the page to see AI alerts!');
+                        this.innerHTML = originalText;
+                        this.disabled = false;
+                    })
+                    .catch(err => {
+                        alert('❌ Error: ' + err.message);
+                        this.innerHTML = originalText;
+                        this.disabled = false;
+                    });
                 });
             });
-        });
+        @endif
     });
 </script>
 @endsection

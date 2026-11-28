@@ -23,7 +23,7 @@
     /* Text Muted */
 
     /* Variables */
-    --glass-bg: rgba(15, 23, 42, 0.7);
+    --glass-bg: rgba(96, 101, 112, 0.7);
     --glass-border: rgba(255, 255, 255, 0.08);
 }
 
@@ -180,6 +180,12 @@ h6 {
     --bs-table-bg: transparent;
     --bs-table-color: var(--mist);
     --bs-table-border-color: var(--glass-border);
+    color: var(--mist) !important;
+}
+
+.table td,
+.table th {
+    color: inherit !important;
 }
 
 .table thead th {
@@ -253,8 +259,9 @@ h6 {
     color: #EF4444 !important;
     border: 1px solid #EF4444;
 }
+
 /* ===== LIGHT MODE ===== */
-body.light-mode {
+.light-mode {
     background-color: #EDF2F7 !important;
     background-image:
         radial-gradient(circle at 10% 10%, rgba(16, 185, 129, 0.06) 0%, transparent 40%),
@@ -262,61 +269,92 @@ body.light-mode {
     color: #1A202C !important;
 }
 
-body.light-mode h1, body.light-mode h2, body.light-mode h3,
-body.light-mode h4, body.light-mode h5, body.light-mode h6,
-body.light-mode .page-title { color: #1A202C !important; }
+.light-mode h1,
+.light-mode h2,
+.light-mode h3,
+.light-mode h4,
+.light-mode h5,
+.light-mode h6,
+.light-mode .page-title {
+    color: #1A202C !important;
+}
 
-body.light-mode .adventure-sidebar {
+.light-mode .adventure-sidebar {
     background: rgba(255, 255, 255, 0.88) !important;
     border: 1px solid rgba(0, 0, 0, 0.08) !important;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.1) !important;
 }
 
-body.light-mode .adventure-link { color: #4A5568 !important; }
-body.light-mode .adventure-link:hover { background: rgba(0, 0, 0, 0.04) !important; color: #1A202C !important; }
-body.light-mode .adventure-link.active { background: linear-gradient(90deg, rgba(16, 185, 129, 0.12) 0%, transparent 100%) !important; color: #059669 !important; }
+.light-mode .adventure-link {
+    color: #4A5568 !important;
+}
 
-body.light-mode .glass-card {
+.light-mode .adventure-link:hover {
+    background: rgba(0, 0, 0, 0.04) !important;
+    color: #1A202C !important;
+}
+
+.light-mode .adventure-link.active {
+    background: linear-gradient(90deg, rgba(16, 185, 129, 0.12) 0%, transparent 100%) !important;
+    color: #059669 !important;
+}
+
+.light-mode .glass-card {
     background: rgba(255, 255, 255, 0.92) !important;
     border: 1px solid rgba(0, 0, 0, 0.07) !important;
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.07) !important;
 }
 
-body.light-mode .text-white { color: #1A202C !important; }
-body.light-mode .text-white-50 { color: #718096 !important; }
-body.light-mode .text-muted { color: #9CA3AF !important; }
+.light-mode .text-white {
+    color: #1A202C !important;
+}
 
-body.light-mode .table {
+.light-mode .text-white-50 {
+    color: #718096 !important;
+}
+
+.light-mode .text-muted {
+    color: #9CA3AF !important;
+}
+
+.light-mode .table {
     --bs-table-color: #1A202C;
     --bs-table-border-color: rgba(0, 0, 0, 0.06);
 }
-body.light-mode .table thead th { color: #059669 !important; border-bottom-color: rgba(0, 0, 0, 0.1); }
-body.light-mode .table tbody tr:hover { background: rgba(0, 0, 0, 0.02) !important; }
 
-body.light-mode .form-control,
-body.light-mode .form-select {
+.light-mode .table thead th {
+    color: #059669 !important;
+    border-bottom-color: rgba(0, 0, 0, 0.1);
+}
+
+.light-mode .table tbody tr:hover {
+    background: rgba(0, 0, 0, 0.02) !important;
+}
+
+.light-mode .form-control,
+.light-mode .form-select {
     background-color: rgba(255, 255, 255, 0.95) !important;
     border-color: rgba(0, 0, 0, 0.12) !important;
     color: #1A202C !important;
 }
 
-body.light-mode header.navbar {
+.light-mode header.navbar {
     background: rgba(255, 255, 255, 0.75) !important;
     backdrop-filter: blur(20px);
     border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 }
 
-body.light-mode header.navbar .text-white,
-body.light-mode header.navbar .text-white-50 {
+.light-mode header.navbar .text-white,
+.light-mode header.navbar .text-white-50 {
     color: #1A202C !important;
 }
 
-body.light-mode .btn-outline-light {
+.light-mode .btn-outline-light {
     color: #4A5568 !important;
     border-color: rgba(0, 0, 0, 0.2) !important;
 }
 
-body.light-mode .badge.bg-secondary {
-    background-color: rgba(0,0,0,0.08) !important;
+.light-mode .badge.bg-secondary {
+    background-color: rgba(0, 0, 0, 0.08) !important;
     color: #4A5568 !important;
 }

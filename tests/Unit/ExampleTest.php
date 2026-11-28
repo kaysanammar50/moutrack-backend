@@ -1,21 +1,21 @@
+<!-- 
+
 <?php
 
-namespace Tests\Unit;
+// use PHPUnit\Framework\TestCase;
 
-use PHPUnit\Framework\TestCase;
-
-class ExampleTest extends TestCase
-{
-    /**
-     * A basic test example.
-     *
-     * @return void
-     */
-    public function test_example()
-    {
-        $this->assertTrue(true);
-    }
-}
+// class ExampleTest extends TestCase
+// {
+//     /**
+//      * A basic test example.
+//      *
+//      * @return void
+//      */
+//     public function test_example()
+//     {
+//         $this->assertTrue(true);
+//     }
+// } -->
 // //Find something worth saving
 // It's all for the taking, I always say
 // Cut my hair or called all night
@@ -401,6 +401,227 @@ Would I be fine tonight?
 It’s killing me, it’s killing me
 Oh baby, you’re my special one
 
+[RZD - Soul Crossing]
+(Reza) Life's a series of closing doors
+Used to love but now we're strangers
 
+[Demi Lovato - Give Your Heart A Break]
+(Leona) Don't wanna break your heart
+Wanna give your heart a break
+I know you're scared, it's wrong
+Like you might make a mistake
+
+[Bastille - Pompeii]
+(Reza) But if you close your eyes
+Does it almost feel like...
+
+[Benson Boone - In The Stars]
+(Leona) Another star, you fade away
+(Reza) I'm still holdin' on to everything that's dead and gone
+
+[Juan Reza - Pica Pica 2]
+(Together) Timur ke Barat, Selatan ke Utara
+
+[The Chainsmokers - Closer]
+(Leona) From your roommate back in Boulder
+We ain't ever getting older
+
+[Black Eyed Peas - Rock That Body]
+(Reza) I wanna ro-, I wanna rock your body
+
+[Justin Bieber - GO BABY]
+(Together) Go baby go baby go baby, go baby go baby go
+
+[Nisa Fauzia - Culik Aku Dong]
+(Leona) Ayo sayang culik aku dong
+
+[Sombr - Back to Friends]
+(Together) Back to being friends
+
+[Maroon 5 - Maps]
+(Reza) So I'm following the map that leads to you (Leona: In your head)
+The map that leads to you (Leona: In your head)
+Ain't nothing I can do (Leona: Zombie.. zombie..)
+The map that leads to you
+Following, following, following to you
+
+[Edward Maya - Stereo Love]
+(Leona) Oh.. when you gonna stop breaking my heart
+
+[Leona Zhen - Mangan Ra Njaluk Kowe]
+(Leona) Aku mangan ra njaluk kowe
+Sing ngopeni aku du kowe
+
+[Maroon 5 - Beautiful Mistakes]
+(Reza) Beautiful mistakes I make inside my head
+(Leona) She's naked in my bed
+
+[NDX A.K.A. - Kimcil Kepolen]
+(Together) Jare nek ra Ninja, ra oleh di cinta
+
+[Lukas Graham - 7 Years]
+(Reza) I'm still learnin' about life
+My woman brought children for me
+
+[Nadhif Basalamah - Bergema Sampai Selamanya]
+(Leona) Bintang-bintang pun ada umurnya
+
+[Tyla - Truth or Dare]
+(Together) So let's play truth or dare, dare you to forget
+That you used to treat me just like anyone
+
+[Gracie Abrams - That's So True]
+(Leona) Kicking back on your couch, making eyes from across the room
+(Reza) Wait, I think I've been there too
+
+[ASTN - Next Door]
+(Leona) I'm in love, I'm in love, I'm in love with the boy next door
+
+[Fifth Harmony - Work from Home]
+(Reza) Put in work like my timesheets
+She ride it like a '63
+I'ma buy her new Céline
+Let her ride in a foreign with me
+
+[Saja Boys - Soda Pop]
+(Leona) 'Cause I need you to need me
+I'm empty, you feed me, so refreshin'
+My little soda pop
+
+[SILET OPEN UP - Tabola Bale]
+(Reza) Dulu denai lah suko mancaliak Uda bakawan
+Raso-raso ko ado, tapi denai diamkan
+Ah, wadaw-wadaw, ini anak gaga lai
+Su bale Jawa, tambah bening aja lai
+Gaya semakin beda, bibir merah-merah
+Aduh, Mama, Mama, ini siapa punya anak?
+
+Dulu masih kici, kici, kici (Nona)
+Sekarang bale Jawa makin cantik (Nona)
+Ko perfect sekali, asli, bidadari jatuh dari langit
+Lia Ade Nona makin gaga, bikin kaka jadi suka
+Dulu Ade rambu kepang dua, sekarang rambu merah-merah
+
+(Leona) Kaka lia Ade tambah manis, pulang rantau dari mana?
+Aduh, Ade Nona, jang talalu pasang gaya depan kaka
+Kaka jadi jatoh e..
+
+(Together) Kaka tabola-bale lia Ade Nona e
+Su makin manyala e, kaka hati susah e
+Ade bikin kaka mete, tidur malam bola-bale
+Sejak kaka lia Ade, aduh, Tuhan, ampun e
+Ade bikin kaka mete, tidur malam bola-bale
+Sejak kaka lia Ade, aduh, Tuhan, ampun e!
 //
+[Intro]
+Shin jidai wa kono mirai da
+Sekaijuu kaete shimaeba kaete shimaeba
+
+[Verse 1]
+Jamamono wa keshite shimaitai no
+Yumeji no naka de nara iiko de irareru
+Kore wa deatta unmei no uta sa
+Anata to watashi nara me wo tojite goron
+Mochinaoseru yo
+
+[Pre-Chorus]
+Borero miwaku no utagoe ni nosete
+Kuyashisa wa wasurete shimaeba ii yo
+Hone no zui made odoraseru dake sa
+Doramattiku na uta ga hajimaru yo
+
+[Chorus]
+Shin jidai wa kono mirai da
+Sekaijuu kaete shimaeba kaete shimaeba
+Anata o matsu sekai e tsureteiku yo
+Kiseki dake ga hirogaru utajime e
+
+[Verse 2]
+Oto no nai machi wa taikutsu da na
+Dareka ga naiteru ki ga shite shimau yo
+Koko ni kita nara mou anshin sa
+Anata to watashi nara me wo tojite goron
+Utaeru yo
+
+[Pre-Chorus]
+Ruupu suru merodi ni mi wo makasete
+Kuyashisa wa wasurete shimaeba ii yo
+Hone no zui made odoraseru dake sa
+Doramattiku na uta ga hajimaru yo
+
+[Chorus]
+Shin jidai wa kono mirai da
+Sekaijuu kaete shimaeba kaete shimaeba
+Anata o matsu sekai e tsureteiku yo
+Kiseki dake ga hirogaru utajime e
+
+[Bridge]
+Gyakkyou ga areba aru hodo high ni naru kara
+Kono sekai ga kowareta to shitemo
+Itsu mademo utai tsuzukeru yo
+
+[Outro]
+Shin jidai wa...
+Sekaijuu kaete shimaeba kaete shimaeba
+Anata o matsu sekai e tsureteiku yo
+Shin jidai no sekai e...
+
+Stella-rium — Kano (Houkago no Pleiades OP)
+[Intro]
+Naiteru dake ja hajimaranai (hajimaranai)
+Ugoite minakucha wakaranai (wakaranai)
+Tobira wo hirakeba hirogaru yo Stella-rium
+
+[Verse 1]
+Hoshi wo atsumete nani wo tsukurou ka na
+Sora ni tsunageru yo kagayaki no rain
+Tsubasa ga nakute mo toberu to shinjiteta
+Ano hi no bokura ni ai ni yukou
+
+[Pre-Chorus]
+Kizutsuku koto wo osorete ashi ga sukunjau toki wa
+Kimi no sono te wo nigirishimete yuku yo
+
+[Chorus]
+Hashiridashita kono sora ni notte go!
+Bokura no tabiji wa mada hajimatta bakari da yo
+Kitto tadoritsukeru to shinjite
+Kirameku hoshikuzu o atsumete miyou
+Stella-rium
+
+[Verse 2]
+Hitori de miru yume wa chiisana mabataki da kedo
+Kimi to issho nara nani datte dekiru
+Kowagaranai de sa ashita e to mukatou
+Atarashii sekai ga matteru kara
+
+[Pre-Chorus]
+Tsumazuku koto mo aru sa nakechau yoru mo aru kedo
+Kimi no egao ga yuuki o kureru kara
+
+[Chorus]
+Mawarihajimeta mirai ni mukatte go!
+Bokura no kiseki wa ima hajimatta bakari da yo
+Kitto deaeru yo ne to shinjite
+Shining star o zutto sagashitsudzukeyou
+
+[Bridge]
+Dore dake tooku hanareteite mo
+Kono sora de watashitachi wa tsunagatteiru kara
+Sora o miageba itsudemo soko ni
+Kagayaku biei o mitsukerareru yo
+
+[Guitar Solo]
+
+[Chorus]
+Hashiridashita kono sora ni notte go!
+Bokura no tabiji wa mada hajimatta bakari da yo
+Kitto tadoritsukeru to shinjite
+Kirameku hoshikuzu o atsumete miyou
+
+[Outro]
+Naiteru dake ja hajimaranai
+Ugoite minakucha wakaranai
+Tobira wo hirakeba hirogaru yo Stella-rium
+Kimi to boku no Stella-rium
 //*/

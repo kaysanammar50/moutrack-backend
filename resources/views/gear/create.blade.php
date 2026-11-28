@@ -12,7 +12,7 @@
         <div class="col-md-8">
             <div class="card glass-card">
                 <div class="card-body p-4">
-                    <form action="{{ url('/gear/store') }}" method="POST">
+                    <form action="{{ url('/gear/store') }}" method="POST" enctype="multipart/form-data">
                         @csrf
                         <div class="mb-3">
                             <label class="form-label text-white">Nama Peralatan</label>
@@ -34,8 +34,9 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label text-white">Icon URL (Opsional)</label>
-                            <input type="text" name="icon_url" class="form-control bg-dark text-white border-secondary" placeholder="URL icon/gambar alat">
+                            <label class="form-label text-white">Icon / Gambar Alat (Opsional)</label>
+                            <input type="file" name="icon_url" class="form-control bg-dark text-white border-secondary">
+                            <small class="text-white-50">Format: JPG, PNG, SVG. Maks 2MB.</small>
                         </div>
 
                         <div class="d-grid gap-2 border-top border-secondary pt-4">

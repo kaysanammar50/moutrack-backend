@@ -9,109 +9,151 @@ use Kreait\Firebase\Factory;
 use Kreait\Firebase\Messaging\CloudMessage;
 use Kreait\Firebase\Messaging\Notification;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 
 /**
  * ============================================
  * API SOS CONTROLLER
  * ============================================
- *
- * Endpoint untuk fitur SOS darurat:
- * - POST /api/sos: Kirim SOS baru
- * - GET /api/sos/active: Cek SOS aktif user
- * - PUT /api/sos/{id}/cancel: Batalkan SOS
- *
- * FCM INTEGRATION:
- * - Kirim push notification ke SAR saat SOS baru masuk
- * - Topic: sos_alerts_{gunung_id} atau sos_alerts_all
  */
 class ApiSOSController extends Controller
 {
     /**
-     * Kirim SOS Alert baru
-     *
+     * Kirim SOS Alert baru — TOCTOU-safe via single DB transaction.
      * POST /api/sos
-     *
-     * Body:
-     * - latitude: required
-     * - longitude: required
-     * - altitude: optional
-     * - gunung_id: optional
-     * - jalur_id: optional
-     * - message: optional
-     * - battery_level: optional
-     * - network_type: optional
-     * - is_offline_queued: optional (boolean)
      */
     public function store(Request $request)
     {
         $request->validate([
-            'latitude' => 'required|numeric',
-            'longitude' => 'required|numeric',
+            'latitude'         => 'required|numeric',
+            'longitude'        => 'required|numeric',
+            'is_offline_queued'=> 'sometimes|boolean',
+            'queued_at'        => 'nullable|date',
+            'audio_note'       => 'nullable|file|mimes:webm,mp3,wav,m4a,3gp|max:2048',
         ]);
 
         $user = auth()->user();
 
-        // ============================================
-        // 🛡️ ANTI-SPAM: Cek SOS aktif & cooldown
-        // ============================================
+        // ── Priority score ──────────────────────────────────────────
+        $incidentType  = $request->input('incident_type', 'MANUAL');
+        $priorityScore = $incidentType === 'FALL_DETECTION' ? 50 : 10;
+        if ($request->hasFile('audio_note'))                    $priorityScore += 20;
+        if ($request->battery_level && $request->battery_level < 20) $priorityScore += 15;
+        if ($request->altitude      && $request->altitude      > 2500) $priorityScore += 10;
 
-        // 1. Tolak jika sudah ada SOS aktif (pending/acknowledged/responding)
-        $existingActive = SosAlert::where('user_id', $user->id_user)
-            ->active()
-            ->exists();
-
-        if ($existingActive) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Anda sudah memiliki SOS aktif. Batalkan dulu sebelum mengirim yang baru.'
-            ], 429); // HTTP 429 = Too Many Requests
+        // ── Store audio file BEFORE entering the transaction ────────
+        $audioPath = null;
+        if ($request->hasFile('audio_note')) {
+            $audioPath = $request->file('audio_note')->store('sos_audio', 'public');
         }
 
-        // 2. Cooldown 5 menit setelah SOS terakhir (resolved/false_alarm)
-        // 🛡️ FIX: Untuk offline-queued SOS, gunakan timestamp dari client
-        $cooldownFrom = ($request->is_offline_queued && $request->queued_at) 
-            ? \Carbon\Carbon::parse($request->queued_at) 
-            : now();
-        
-        $recentSos = SosAlert::where('user_id', $user->id_user)
-            ->where('created_at', '>=', $cooldownFrom->subMinutes(5))
-            ->exists();
+        // ── TOCTOU-safe: check + insert inside ONE transaction ──────
+        $sos           = null;
+        $alreadyActive = false;
+        $cooldownBlock = false;
 
-        if ($recentSos) {
+        DB::transaction(function () use (
+            $request, $user, $priorityScore, $incidentType, $audioPath,
+            &$sos, &$alreadyActive, &$cooldownBlock
+        ) {
+            // 1. Lock existing active rows for this user to prevent duplicate SOS
+            $existingActive = SosAlert::where('user_id', $user->id_user)
+                ->active()
+                ->lockForUpdate()
+                ->exists();
+
+            if ($existingActive) {
+                $alreadyActive = true;
+                return;
+            }
+
+            // 2. Cooldown: skip for offline-queued retries, but validate queued_at
+            if (!$request->boolean('is_offline_queued')) {
+                $recent = SosAlert::where('user_id', $user->id_user)
+                    ->where('created_at', '>=', now()->subMinutes(5))
+                    ->lockForUpdate()
+                    ->exists();
+
+                if ($recent) {
+                    $cooldownBlock = true;
+                    return;
+                }
+            } else {
+                // 🛡️ FIX: Verifikasi queued_at masuk akal — cegah bypass cooldown
+                // dengan kirim is_offline_queued=true sembarangan
+                $queuedAt = $request->input('queued_at');
+                if ($queuedAt) {
+                    try {
+                        $queuedTime = \Carbon\Carbon::parse($queuedAt);
+                        if ($queuedTime->isFuture() || $queuedTime->diffInHours(now()) > 24) {
+                            $cooldownBlock = true;
+                            return;
+                        }
+                    } catch (\Exception $e) {
+                        $cooldownBlock = true;
+                        return;
+                    }
+                }
+            }
+
+            // 3. Create inside the same transaction — safe from race conditions
+            $sos = SosAlert::create([
+                'user_id'           => $user->id_user,
+                'latitude'          => $request->latitude,
+                'longitude'         => $request->longitude,
+                'altitude'          => $request->altitude,
+                'gunung_id'         => $request->gunung_id,
+                'jalur_id'          => $request->jalur_id,
+                'message'           => $request->message,
+                'status'            => 'pending',
+                'battery_level'     => $request->battery_level,
+                'network_type'      => $request->network_type,
+                'is_offline_queued' => $request->is_offline_queued ?? false,
+                'audio_note'        => $audioPath,
+                'priority_score'    => $priorityScore,
+                'incident_type'     => $incidentType,
+            ]);
+        });
+
+        if ($alreadyActive) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tunggu minimal 5 menit sebelum mengirim SOS baru.'
+                'message' => 'Anda sudah memiliki SOS aktif. Batalkan dulu sebelum mengirim yang baru.',
             ], 429);
         }
 
-        // Buat SOS Alert
-        $sos = SosAlert::create([
-            'user_id' => $user->id_user,
-            'latitude' => $request->latitude,
-            'longitude' => $request->longitude,
-            'altitude' => $request->altitude,
-            'gunung_id' => $request->gunung_id,
-            'jalur_id' => $request->jalur_id,
-            'message' => $request->message,
-            'status' => 'pending',
-            'battery_level' => $request->battery_level,
-            'network_type' => $request->network_type,
-            'is_offline_queued' => $request->is_offline_queued ?? false,
-        ]);
+        if ($cooldownBlock) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tunggu minimal 5 menit sebelum mengirim SOS baru.',
+            ], 429);
+        }
 
-        // Kirim Push Notification ke SAR
-        $this->notifySAR($sos, $user);
+        if (!$sos) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal membuat SOS. Coba lagi.',
+            ], 500);
+        }
+
+        // ── Push notification (outside transaction — side effect) ───
+        $this->notifyOfficers($sos, $user);
+
+        $sos->load(['gunung', 'jalur']);
+        $displayName = $user->name ?? $user->username ?? ('Pendaki #' . $user->id_user);
 
         return response()->json([
             'success' => true,
-            'message' => 'SOS Alert berhasil dikirim! Tim SAR akan segera merespon.',
-            'data' => $sos->load(['gunung', 'jalur'])
+            'message' => 'SOS Alert berhasil dikirim! Petugas akan segera merespon.',
+            'data'    => array_merge($sos->toArray(), [
+                'user_name'  => $displayName,
+                'user_phone' => $user->phone_number,
+            ]),
         ], 201);
     }
 
     /**
-     * Cek apakah user punya SOS aktif
-     *
+     * Cek SOS aktif user — returns only safe fields to client.
      * GET /api/sos/active
      */
     public function active()
@@ -123,16 +165,26 @@ class ApiSOSController extends Controller
             ->latest()
             ->first();
 
+        $safeData = $activeSos ? [
+            'id'         => $activeSos->id,
+            'latitude'   => $activeSos->latitude,
+            'longitude'  => $activeSos->longitude,
+            'status'     => $activeSos->status,
+            'message'    => $activeSos->message,
+            'gunung_id'  => $activeSos->gunung_id,
+            'jalur_id'   => $activeSos->jalur_id,
+            'created_at' => $activeSos->created_at,
+        ] : null;
+
         return response()->json([
-            'success' => true,
+            'success'    => true,
             'has_active' => $activeSos !== null,
-            'data' => $activeSos
+            'data'       => $safeData,
         ]);
     }
 
     /**
      * Batalkan SOS (oleh user sendiri)
-     *
      * PUT /api/sos/{id}/cancel
      */
     public function cancel($id)
@@ -145,20 +197,19 @@ class ApiSOSController extends Controller
             ->firstOrFail();
 
         $sos->update([
-            'status' => 'false_alarm',
-            'resolved_at' => now(),
-            'handler_notes' => 'Dibatalkan oleh user'
+            'status'        => 'false_alarm',
+            'resolved_at'   => now(),
+            'handler_notes' => 'Dibatalkan oleh user',
         ]);
 
         return response()->json([
             'success' => true,
-            'message' => 'SOS berhasil dibatalkan.'
+            'message' => 'SOS berhasil dibatalkan.',
         ]);
     }
 
     /**
-     * Get history SOS user
-     *
+     * Riwayat SOS user
      * GET /api/sos/history
      */
     public function history()
@@ -166,108 +217,119 @@ class ApiSOSController extends Controller
         $user = auth()->user();
 
         $history = SosAlert::where('user_id', $user->id_user)
-            ->with(['gunung', 'jalur'])
+            ->with(['gunung:id,nama_gunung', 'jalur:id,nama_jalur'])
             ->latest()
             ->take(10)
-            ->get();
+            ->get()
+            ->map(fn ($s) => [
+                'id'         => $s->id,
+                'status'     => $s->status,
+                'latitude'   => $s->latitude,
+                'longitude'  => $s->longitude,
+                'message'    => $s->message,
+                'gunung'     => $s->gunung ? ['id' => $s->gunung->id, 'nama' => $s->gunung->nama_gunung] : null,
+                'jalur'      => $s->jalur  ? ['id' => $s->jalur->id,  'nama' => $s->jalur->nama_jalur]  : null,
+                'created_at' => $s->created_at,
+                'resolved_at'=> $s->resolved_at,
+            ]);
 
         return response()->json([
             'success' => true,
-            'data' => $history
+            'data'    => $history,
         ]);
     }
 
     /**
-     * Update FCM Token for push notifications
-     *
+     * Update FCM Token
      * POST /api/sos/token
      */
     public function updateToken(Request $request)
     {
-        $request->validate([
-            'token' => 'required|string',
-        ]);
+        $request->validate(['token' => 'required|string']);
 
         $user = auth()->user();
-        Log::info('FCM token sync requested', [
-            'user_id' => $user?->id_user,
-            'email' => $user?->email,
-            'token_length' => strlen((string) $request->token),
-        ]);
+        $user->update(['fcm_token' => $request->token]);
 
-        $user->update([
-            'fcm_token' => $request->token
-        ]);
+        Log::info('FCM token synced', ['user_id' => $user->id_user]);
 
-        Log::info('FCM token sync stored', [
-            'user_id' => $user?->id_user,
-            'has_fcm_token' => !empty($user?->fresh()?->fcm_token),
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'FCM Token updated successfully'
-        ]);
+        return response()->json(['success' => true, 'message' => 'FCM Token updated successfully']);
     }
 
     /**
-     * Kirim push notification ke SAR
+     * Kirim push notification ke Officer/SAR
      */
-    private function notifySAR(SosAlert $sos, User $user)
+    private function notifyOfficers(SosAlert $sos, User $user): void
     {
         try {
             $credentialsPath = storage_path('firebase-adminsdk.json');
-            
             if (!file_exists($credentialsPath)) {
-                Log::warning("Firebase credentials not found, skipping SOS notification");
+                Log::warning('Firebase credentials not found, skipping SOS notification');
                 return;
             }
-            
-            $factory = (new Factory)->withServiceAccount($credentialsPath);
-            $messaging = $factory->createMessaging();
 
-            // Build notification message
-            $gunungName = $sos->gunung ? $sos->gunung->nama_gunung : 'Unknown';
-            $title = "🆘 SOS DARURAT!";
-            $body = "Dari: {$user->name}\n";
-            $body .= "Lokasi: {$gunungName}\n";
-            $body .= "Koordinat: {$sos->latitude}, {$sos->longitude}";
-            
-            if ($sos->message) {
-                $body .= "\nPesan: {$sos->message}";
-            }
+            $messaging   = (new Factory)->withServiceAccount($credentialsPath)->createMessaging();
+            $gunungName  = $sos->gunung?->nama_gunung ?? 'Unknown';
+            $caller      = $user->name ?? $user->username ?? ('User #' . $user->id_user);
+            $body        = "Dari: {$caller}\nLokasi: {$gunungName}\nKoordinat: {$sos->latitude}, {$sos->longitude}";
+            if ($sos->message) $body .= "\nPesan: {$sos->message}";
 
-            $notification = Notification::create($title, $body);
+            $notification = Notification::create('🆘 SOS DARURAT!', $body);
 
-            // Determine topic - keep backward compatibility with existing mobile subscribers.
             $topics = ['sos_alerts_all'];
             if ($sos->gunung_id) {
                 $topics[] = 'sar_gunung_' . $sos->gunung_id;
-                $topics[] = 'gunung_' . $sos->gunung_id;
+                $topics[] = 'gunung_'     . $sos->gunung_id;
             }
+
+            $data = [
+                'type'         => 'sos_alert',
+                'sos_id'       => (string) $sos->id,
+                'user_id'      => (string) $user->id_user,
+                'user_name'    => $caller,
+                'latitude'     => (string) $sos->latitude,
+                'longitude'    => (string) $sos->longitude,
+                'gunung_id'    => (string) $sos->gunung_id,
+                'click_action' => 'OPEN_TACTICAL_MAP', // Updated to match Android handleDataPayload
+            ];
+
+            // 🛡️ ENHANCED SOS NOTIFICATION (Critical Priority)
+            $androidConfig = [
+                'priority' => 'high',
+                'notification' => [
+                    'sound' => 'default',
+                    'channel_id' => 'mountrack_emergency', // Dedicated loud channel
+                    'priority' => 'max',
+                    'visibility' => 'public',
+                ]
+            ];
+
+            $apnsConfig = [
+                'payload' => [
+                    'aps' => [
+                        'alert' => [
+                            'title' => '🆘 SOS DARURAT!',
+                            'body' => $body,
+                        ],
+                        'sound' => 'default',
+                        'critical-alert' => 1, // Bypasses Silent/DND on iOS
+                    ],
+                ],
+            ];
 
             foreach ($topics as $topic) {
-                $message = CloudMessage::withTarget('topic', $topic)
-                    ->withNotification($notification)
-                    ->withData([
-                        'type' => 'sos_alert',
-                        'sos_id' => (string) $sos->id,
-                        'user_id' => (string) $user->id_user,
-                        'user_name' => $user->name,
-                        'latitude' => (string) $sos->latitude,
-                        'longitude' => (string) $sos->longitude,
-                        'gunung_id' => (string) $sos->gunung_id,
-                        'click_action' => 'OPEN_SOS_DETAIL',
-                    ]);
-
-                $messaging->send($message);
+                $messaging->send(
+                    CloudMessage::withTarget('topic', $topic)
+                        ->withNotification($notification)
+                        ->withData($data)
+                        ->withAndroidConfig($androidConfig)
+                        ->withApnsConfig($apnsConfig)
+                );
             }
-            
+
             Log::info("SOS notification sent for alert #{$sos->id}");
-            
         } catch (\Exception $e) {
-            Log::error("Failed to send SOS notification: " . $e->getMessage());
-            // Don't throw - SOS is already saved, notification is secondary
+            // Don't throw — SOS is already saved; notification is a secondary concern
+            Log::error('Failed to send SOS notification: ' . $e->getMessage());
         }
     }
 }

@@ -75,7 +75,7 @@
 
                         <div class="mb-4">
                             <label for="deskripsi" class="form-label text-white">Deskripsi</label>
-                            <textarea name="deskripsi" class="form-control bg-transparent text-white border-secondary" rows="4">{{ old('deskripsi', $jalur->deskripsi) }}</textarea>
+                            <textarea id="deskripsi" name="deskripsi" class="form-control bg-transparent text-white border-secondary" rows="4">{{ old('deskripsi', $jalur->deskripsi) }}</textarea>
                         </div>
 
                         <div class="mb-4">
@@ -87,15 +87,21 @@
                                     <span class="text-muted fst-italic">Belum ada foto peta</span>
                                 @endif
                             </div>
-                            <input type="file" name="foto_peta" class="form-control bg-transparent text-white border-secondary">
+                            <input type="file" name="foto_peta" class="form-control bg-transparent text-white border-secondary @error('foto_peta') is-invalid @enderror" accept="image/*,application/pdf">
+                            <small class="text-secondary d-block mt-2">Max size: 50MB | Formats: JPG, PNG, PDF, WebP, SVG</small>
+                            @error('foto_peta')
+                                <div class="invalid-feedback d-block mt-2" style="color: #ff6b6b;">
+                                    {{ $message }}
+                                </div>
+                            @enderror
                         </div>
 
                         <div class="mb-5">
-                            <label class="form-label text-white">Data GeoJSON (Rute Peta)</label>
+                            <label class="form-label text-white">Data Rute Peta (GeoJSON / GPX)</label>
                             <div class="mb-3">
                                 @if($jalur->path_json)
                                     <span class="badge bg-success px-3 py-2">
-                                        <i class="fas fa-check-circle me-1"></i> Data GeoJSON Tersedia
+                                        <i class="fas fa-check-circle me-1"></i> Data Rute Tersedia
                                     </span>
                                 @else
                                     <span class="badge bg-secondary px-3 py-2 text-white-50">
@@ -103,8 +109,13 @@
                                     </span>
                                 @endif
                             </div>
-                            <input type="file" name="geo_json" class="form-control bg-transparent text-white border-secondary">
-                            <small class="text-white-50">Upload file .geojson baru untuk memperbarui rute jalur ini.</small>
+                            <input type="file" name="geo_json" class="form-control bg-transparent text-white border-secondary @error('geo_json') is-invalid @enderror" accept=".json,.geojson,.gpx">
+                            <small class="text-secondary d-block mt-2">Max size: 5MB | Formats: .geojson, .json, .gpx</small>
+                            @error('geo_json')
+                                <div class="invalid-feedback d-block mt-2" style="color: #ff6b6b;">
+                                    {{ $message }}
+                                </div>
+                            @enderror
                         </div>
 
                         <div class="d-flex justify-content-between">
@@ -117,4 +128,23 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('scripts')
+<script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        CKEDITOR.replace('deskripsi', {
+            uiColor: '#1E293B',
+            language: 'id',
+            removePlugins: 'elementspath',
+            resize_enabled: false,
+            height: 300,
+            contentsCss: [
+                'body { background-color: #0F172A; color: #F1F5F9; font-family: sans-serif; }',
+                'a { color: #10B981; }'
+            ]
+        });
+    });
+</script>
 @endsection

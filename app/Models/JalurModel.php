@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 class JalurModel extends Model
 {
     use HasFactory;
-     protected $table = 'jalurs'; // nama tabel
+    protected $table = 'jalurs'; // nama tabel
+    protected $appends = ['foto_peta_url'];
 
     // kolom yang bisa diisi
       protected $fillable = [
@@ -20,6 +21,18 @@ class JalurModel extends Model
         'foto_peta',
         'path_json',
     ];
+
+    // Accessor untuk URL foto peta
+    public function getFotoPetaUrlAttribute()
+    {
+        if (!$this->foto_peta) return null;
+
+        if (str_starts_with($this->foto_peta, 'http://') || str_starts_with($this->foto_peta, 'https://')) {
+            return $this->foto_peta;
+        }
+
+        return url('storage/' . $this->foto_peta);
+    }
 
     public function checkpoints()
     {

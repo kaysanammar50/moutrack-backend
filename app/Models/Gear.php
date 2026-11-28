@@ -17,6 +17,15 @@ class Gear extends Model
         'icon_url'
     ];
 
+    protected $appends = ['full_icon_url'];
+
+    public function getFullIconUrlAttribute()
+    {
+        if (!$this->icon_url) return null;
+        if (filter_var($this->icon_url, FILTER_VALIDATE_URL)) return $this->icon_url;
+        return url('storage/' . $this->icon_url);
+    }
+
     public function gunungs()
     {
         return $this->belongsToMany(GunungModel::class, 'gunung_gear', 'gear_id', 'gunung_id')

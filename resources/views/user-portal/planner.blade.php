@@ -1,6 +1,6 @@
 @extends('layouts.user-portal')
 
-@section('title', 'Trip Planner - Rencanakan Pendakianmu | Mountrack')
+@section('title', 'Rencana Trip - Rencanakan Pendakianmu | Mountrack')
 
 @section('styles')
 <style>
@@ -122,9 +122,9 @@
 @section('content')
 <section class="planner-header">
     <div class="container">
-        <h1 class="display-4 fw-bold text-white mb-3" data-aos="fade-up">Trip Planner</h1>
+        <h1 class="display-4 fw-bold text-white mb-3" data-aos="fade-up">Rencana Trip</h1>
         <p class="lead text-white-50 mx-auto" style="max-width: 600px;" data-aos="fade-up" data-aos-delay="100">
-            Rencanakan petualanganmu berikutnya dengan cerdas. Pilih gunung dan durasi, biarkan Mountrack membantu persiapannya.
+            Rencanakan pendakian berdasarkan data gunung, jalur, dan perlengkapan di database Mountrack — bukan tebakan acak.
         </p>
     </div>
 </section>
@@ -142,7 +142,9 @@
                                 <select class="form-select" name="gunung_id" required>
                                     <option value="" disabled selected>Pilih destinasi...</option>
                                     @foreach($mountains as $mountain)
-                                        <option value="{{ $mountain->id }}">{{ $mountain->nama_gunung }} ({{ number_format($mountain->tinggi_mdpl) }} mdpl)</option>
+                                        <option value="{{ $mountain->id }}" {{ $mountain->status !== 'buka' ? 'disabled' : '' }}>
+                                            {{ $mountain->nama_gunung }} ({{ number_format($mountain->tinggi_mdpl) }} mdpl){{ $mountain->status !== 'buka' ? ' — TUTUP' : '' }}
+                                        </option>
                                     @endforeach
                                 </select>
                             </div>
@@ -155,16 +157,22 @@
                             <div class="col-md-6">
                                 <label class="form-label">Tingkat Pengalaman</label>
                                 <select class="form-select" name="skill_level" required>
-                                    <option value="beginner">Beginner</option>
-                                    <option value="intermediate">Intermediate</option>
-                                    <option value="advanced">Advanced</option>
+                                    <option value="beginner">Pemula</option>
+                                    <option value="intermediate">Menengah</option>
+                                    <option value="advanced">Mahir</option>
                                 </select>
                             </div>
 
                             <div class="col-md-12">
+                                <label class="form-label">Domisili / Kota Keberangkatan <small class="text-white-50">(Untuk estimasi akurat ongkos transport)</small></label>
+                                <input type="text" class="form-control" name="origin_city" placeholder="Contoh: Jakarta, Surabaya, dll..." required>
+                            </div>
+
+                            <div class="col-md-12">
                                 <button type="submit" class="btn-generate">
-                                    <i class="fas fa-magic me-2"></i> GENERATE PLAN
+                                    <i class="fas fa-route me-2"></i> BUAT RENCANA
                                 </button>
+                                <div id="planner-feedback" class="mt-3" style="display:none;"></div>
                             </div>
                         </div>
                     </form>
@@ -172,54 +180,96 @@
                     <div id="plan-result">
                         <div class="result-card">
                             <div class="d-flex justify-content-between align-items-center mb-4">
-                                <h3 class="text-white fw-bold mb-0" id="result-title">Mountain Adventure Plan</h3>
+                                <h3 class="text-white fw-bold mb-0" id="result-title">Rencana Pendakian</h3>
                                 <button onclick="window.print()" class="btn btn-sm btn-outline-light btn-print">
-                                    <i class="fas fa-print me-1"></i> Print Plan
+                                    <i class="fas fa-print me-1"></i> Cetak
                                 </button>
                             </div>
                             
-                            <div class="row g-4 mb-4">
+                            <div class="row g-4 mb-3">
                                 <div class="col-md-3">
-                                    <h6 class="text-white-50 text-uppercase small fw-bold">Height</h6>
+                                    <h6 class="text-white-50 text-uppercase small fw-bold">Ketinggian</h6>
                                     <div id="result-height" class="text-white fs-5 fw-bold">---</div>
                                 </div>
                                 <div class="col-md-3">
-                                    <h6 class="text-white-50 text-uppercase small fw-bold">Duration</h6>
+                                    <h6 class="text-white-50 text-uppercase small fw-bold">Durasi</h6>
                                     <div id="result-duration" class="text-white fs-5 fw-bold">---</div>
                                 </div>
                                 <div class="col-md-3">
-                                    <h6 class="text-white-50 text-uppercase small fw-bold">Difficulty</h6>
+                                    <h6 class="text-white-50 text-uppercase small fw-bold">Kesulitan</h6>
                                     <div id="result-difficulty" class="text-white fs-5 fw-bold">---</div>
                                 </div>
                                 <div class="col-md-3">
-                                    <h6 class="text-white-50 text-uppercase small fw-bold">Estimated Cost</h6>
+                                    <h6 class="text-white-50 text-uppercase small fw-bold">Total Estimasi</h6>
                                     <div id="result-cost" class="text-white fs-5 fw-bold">---</div>
+                                    <small class="text-white-50">per orang, belum termasuk sewa alat</small>
+                                </div>
+                            </div>
+
+                            <div id="result-live" class="mb-4 p-3 rounded-3" style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); display:none;">
+                                <h6 class="text-success text-uppercase small fw-bold mb-2">
+                                    <i class="fas fa-bolt me-1"></i> Data Langsung (saat rencana dibuat)
+                                </h6>
+                                <div id="result-live-body" class="text-white-50 small"></div>
+                            </div>
+
+                            <div class="mb-4" id="result-cost-section" style="display:none;">
+                                <h6 class="text-white-50 text-uppercase small fw-bold mb-3">Rincian Biaya</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm text-white-50 mb-0" style="background: transparent; --bs-table-bg: transparent;">
+                                        <thead>
+                                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                                <th class="text-white-50">Komponen</th>
+                                                <th class="text-white-50">Estimasi</th>
+                                                <th class="text-white-50">Sumber</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="result-cost-breakdown"></tbody>
+                                    </table>
                                 </div>
                             </div>
 
                             <div class="row g-4 mt-2">
                                 <div class="col-md-7">
-                                    <h6 class="text-white-50 text-uppercase small fw-bold mb-3">Itinerary Preview</h6>
+                                    <h6 class="text-white-50 text-uppercase small fw-bold mb-3">Itinerary</h6>
+                                    <p class="text-white-50 small mb-2" id="result-jalur" style="display:none;"></p>
+                                    <div id="result-best-season" class="badge bg-warning text-dark mb-3 w-100 p-2 text-start" style="white-space: normal; display:none;"></div>
                                     <div id="result-itinerary">
                                         <!-- Steps -->
                                     </div>
                                 </div>
                                 <div class="col-md-5">
-                                    <h6 class="text-white-50 text-uppercase small fw-bold mb-3">Recommended Gear</h6>
-                                    <div id="result-gear">
-                                        <!-- Gear tags will appear here -->
+                                    <h6 class="text-white-50 text-uppercase small fw-bold mb-3">Perlengkapan Disarankan</h6>
+                                    <div id="result-gear"></div>
+                                    
+                                    <div id="result-nutrition" class="mt-4 p-3 rounded-3" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); display:none;">
+                                        <h6 class="text-warning text-uppercase small fw-bold mb-2">
+                                            <i class="fas fa-fire-burner me-1"></i> Nutrisi & Hidrasi
+                                        </h6>
+                                        <div class="row g-2 text-white-50 small mb-2">
+                                            <div class="col-6"><strong><i class="fas fa-fire me-1 text-danger"></i> Kalori:</strong> <span id="nutri-cal"></span></div>
+                                            <div class="col-6"><strong><i class="fas fa-tint me-1 text-info"></i> Air:</strong> <span id="nutri-water"></span></div>
+                                        </div>
+                                        <div class="text-white-50 small">
+                                            <strong>Saran Makanan:</strong><br>
+                                            <ul id="nutri-food" class="ps-3 mb-0"></ul>
+                                        </div>
                                     </div>
+
+                                    <h6 class="text-white-50 text-uppercase small fw-bold mb-3 mt-4">Tips Keselamatan</h6>
+                                    <ul id="result-tips" class="text-white-50 small ps-3 mb-0"></ul>
                                 </div>
                             </div>
 
                             <hr class="my-4 border-light opacity-10">
+                            <p class="text-white-50 small" id="result-disclaimer"></p>
 
                             <div class="alert bg-dark border-secondary bg-opacity-50 text-center mb-0">
                                 <p class="text-white-50 small mb-3">
-                                    <i class="fas fa-info-circle me-1"></i> Ini adalah rencana dasar hasil simulasi AI. Dapatkan fitur navigasi offline, live tracking, dan monitoring SAR full-time dengan mendownload aplikasi Mountrack.
+                                    <i class="fas fa-info-circle me-1"></i> Untuk peta GPX offline, manifest digital, dan SOS — gunakan aplikasi Mountrack.
                                 </p>
                                 <a href="{{ route('user-portal.download') }}" class="btn btn-outline-success rounded-pill px-4">
-                                    <i class="fab fa-google-play me-1"></i> Get Detailed Plan in App
+                                    <i class="fab fa-google-play me-1"></i> Lanjutkan di Aplikasi
                                 </a>
                             </div>
                         </div>
@@ -239,58 +289,230 @@
         const formData = new FormData(this);
         const resultSection = document.getElementById('plan-result');
         const submitBtn = this.querySelector('button[type="submit"]');
+        const feedback = document.getElementById('planner-feedback');
+
+        const showFeedback = (type, message) => {
+            if (!feedback) return;
+            const safeMessage = (message || '').toString();
+            feedback.style.display = 'block';
+            feedback.innerHTML = `
+                <div class="alert alert-${type} border-0 mb-0" role="alert" style="background: rgba(0,0,0,0.35); color: white;">
+                    <i class="fas ${type === 'danger' ? 'fa-triangle-exclamation' : 'fa-circle-info'} me-2"></i>
+                    <span>${safeMessage}</span>
+                </div>
+            `;
+        };
+
+        const hideFeedback = () => {
+            if (!feedback) return;
+            feedback.style.display = 'none';
+            feedback.innerHTML = '';
+        };
+
+        hideFeedback();
+        resultSection.style.display = 'none';
 
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> GENERATING...';
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> MEMBUAT RENCANA...';
 
-        fetch('{{ route("user-portal.planner.generate") }}', {
-            method: 'POST',
-            body: formData,
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
+        (async () => {
+            try {
+                const response = await fetch('{{ route("api.trip.generate") }}', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
+                const raw = await response.text();
+                let data = null;
+                try {
+                    data = raw ? JSON.parse(raw) : null;
+                } catch (parseErr) {
+                    data = null;
+                }
+
+                if (!response.ok) {
+                    let msg = (data && data.message) || `Gagal membuat rencana (HTTP ${response.status}).`;
+                    if (data && data.errors) {
+                        const first = Object.values(data.errors)[0];
+                        if (first && first[0]) msg = first[0];
+                    }
+                    if (response.status === 500 && msg.includes('Malformed UTF-8')) {
+                        msg = 'Data gunung mengandung karakter tidak valid. Coba gunung lain atau hubungi admin.';
+                    }
+                    showFeedback('danger', msg);
+                    return;
+                }
+
+                if (!data || !data.mountain) {
+                    showFeedback('danger', 'Respon server tidak valid. Coba lagi beberapa saat.');
+                    return;
+                }
+
+                document.getElementById('result-title').innerText = 'Rencana: ' + data.mountain;
+                document.getElementById('result-height').innerText = data.height || '—';
+                document.getElementById('result-duration').innerText = data.duration || '—';
+                document.getElementById('result-difficulty').innerText = data.difficulty || '—';
+                document.getElementById('result-cost').innerText = data.estimated_cost || '—';
+
+                const fmtRp = (n) => 'Rp ' + Number(n).toLocaleString('id-ID');
+                const costSection = document.getElementById('result-cost-section');
+                const costBody = document.getElementById('result-cost-breakdown');
+                if (Array.isArray(data.cost_breakdown) && data.cost_breakdown.length > 0) {
+                    costSection.style.display = 'block';
+                    costBody.innerHTML = '';
+                    data.cost_breakdown.forEach(item => {
+                        const tr = document.createElement('tr');
+                        tr.className = 'border-secondary';
+                        const range = item.amount_min === item.amount_max
+                            ? fmtRp(item.amount_min)
+                            : fmtRp(item.amount_min) + ' - ' + fmtRp(item.amount_max);
+                        const srcBadge = item.source === 'database'
+                            ? '<span class="badge bg-success">Database</span>'
+                            : '<span class="badge bg-secondary">Estimasi</span>';
+                        tr.innerHTML = `
+                            <td class="text-white">${item.label}<br><small class="text-white-50">${item.unit || ''}</small></td>
+                            <td class="text-white fw-semibold">${range}</td>
+                            <td>${srcBadge}</td>
+                        `;
+                        costBody.appendChild(tr);
+                    });
+                } else {
+                    costSection.style.display = 'none';
+                }
+
+                const liveBox = document.getElementById('result-live');
+                const liveBody = document.getElementById('result-live-body');
+                const live = data.live_context;
+                if (live) {
+                    liveBox.style.display = 'block';
+                    const parts = [];
+                    parts.push(`<strong>Status gunung:</strong> ${live.mountain_status || '-'}`);
+                    if (live.weather && live.weather.description) {
+                        const t = live.weather.temperature != null ? `, ${live.weather.temperature}&deg;C` : '';
+                        parts.push(`<strong>Cuaca BMKG:</strong> ${live.weather.description}${t}`);
+                    }
+                    if (live.trail_condition && live.trail_condition.description) {
+                        parts.push(`<strong>Kondisi jalur:</strong> ${live.trail_condition.description}`);
+                    }
+                    if (live.guides_available > 0) {
+                        parts.push(`<strong>Guide terdaftar:</strong> ${live.guides_available} orang`);
+                    }
+                    if (live.generated_at) {
+                        const d = new Date(live.generated_at);
+                        parts.push(`<small class="text-white-50 d-block mt-2">Diperbarui: ${d.toLocaleString('id-ID')}</small>`);
+                    }
+                    liveBody.innerHTML = parts.join('<br>');
+                } else {
+                    liveBox.style.display = 'none';
+                }
+
+                const jalurEl = document.getElementById('result-jalur');
+                if (data.jalur) {
+                    jalurEl.style.display = 'block';
+                    jalurEl.innerHTML = '<i class="fas fa-hiking me-1"></i> Jalur utama: <strong>' + data.jalur + '</strong> • Level: ' + (data.skill_level || '—');
+                } else {
+                    jalurEl.style.display = 'none';
+                }
+
+                document.getElementById('result-disclaimer').innerText = data.disclaimer || '';
+                
+                const bestSeasonEl = document.getElementById('result-best-season');
+                if (data.best_season) {
+                    bestSeasonEl.style.display = 'block';
+                    bestSeasonEl.innerHTML = '<i class="fas fa-calendar-check me-1"></i> <strong>Musim Terbaik:</strong> ' + data.best_season;
+                } else {
+                    bestSeasonEl.style.display = 'none';
+                }
+
+                // Nutrition
+                const nutriBox = document.getElementById('result-nutrition');
+                if (data.nutrition_plan) {
+                    nutriBox.style.display = 'block';
+                    document.getElementById('nutri-cal').innerText = data.nutrition_plan.total_calories + ' (' + data.nutrition_plan.calories_per_day + '/hari)';
+                    document.getElementById('nutri-water').innerText = data.nutrition_plan.total_water_needed + ' (' + data.nutrition_plan.water_per_day + '/hari)';
+                    
+                    const foodList = document.getElementById('nutri-food');
+                    foodList.innerHTML = '';
+                    (data.nutrition_plan.food_recommendations || []).forEach(f => {
+                        const li = document.createElement('li');
+                        li.innerText = f;
+                        foodList.appendChild(li);
+                    });
+                } else {
+                    nutriBox.style.display = 'none';
+                }
+
+                // Itinerary
+                const itinContainer = document.getElementById('result-itinerary');
+                itinContainer.innerHTML = '';
+                const itinerary = data.itinerary && typeof data.itinerary === 'object' ? data.itinerary : {};
+                const itineraryEntries = Object.entries(itinerary);
+                if (itineraryEntries.length === 0) {
+                    itinContainer.innerHTML = `
+                        <div class="itinerary-step">
+                            <div class="text-white fw-bold">Itinerary</div>
+                            <div class="text-white-50 small">Belum ada itinerary detail untuk pilihan ini.</div>
+                        </div>
+                    `;
+                } else {
+                    itineraryEntries.forEach(([day, itemData]) => {
+                        const step = document.createElement('div');
+                        step.className = 'itinerary-step mb-3';
+                        
+                        const titleText = typeof itemData === 'object' ? itemData.title : 'Perjalanan';
+                        const descText = typeof itemData === 'object' ? itemData.desc : itemData;
+
+                        step.innerHTML = `
+                            <div class="d-flex align-items-center mb-1">
+                                <span class="badge bg-emerald text-dark me-2" style="background-color: var(--accent-emerald)">${day}</span>
+                                <span class="text-white fw-bold">${titleText}</span>
+                            </div>
+                            <div class="text-white-50 small">${descText}</div>
+                        `;
+                        itinContainer.appendChild(step);
+                    });
+                }
+
+                const gearContainer = document.getElementById('result-gear');
+                gearContainer.innerHTML = '';
+                const gears = Array.isArray(data.recommended_gear) ? data.recommended_gear : [];
+                if (gears.length === 0) {
+                    const span = document.createElement('span');
+                    span.className = 'gear-tag';
+                    span.innerText = 'Perlengkapan dasar (detail di aplikasi)';
+                    gearContainer.appendChild(span);
+                } else {
+                    gears.forEach(gear => {
+                        const span = document.createElement('span');
+                        span.className = 'gear-tag';
+                        span.innerText = gear;
+                        gearContainer.appendChild(span);
+                    });
+                }
+
+                const tipsList = document.getElementById('result-tips');
+                tipsList.innerHTML = '';
+                (Array.isArray(data.tips) ? data.tips : []).forEach(tip => {
+                    const li = document.createElement('li');
+                    li.className = 'mb-1';
+                    li.textContent = tip;
+                    tipsList.appendChild(li);
+                });
+
+                resultSection.style.display = 'block';
+                resultSection.scrollIntoView({ behavior: 'smooth' });
+                showFeedback('success', 'Plan berhasil dibuat. Cek detailnya di bawah.');
+            } catch (error) {
+                console.error('Error:', error);
+                showFeedback('danger', 'Koneksi bermasalah atau server sedang sibuk. Coba lagi ya.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-route me-2"></i> BUAT RENCANA';
             }
-        })
-        .then(response => response.json())
-        .then(data => {
-            document.getElementById('result-title').innerText = data.mountain + ' Expedition';
-            document.getElementById('result-height').innerText = data.height;
-            document.getElementById('result-duration').innerText = data.duration;
-            document.getElementById('result-difficulty').innerText = data.difficulty;
-            document.getElementById('result-cost').innerText = data.estimated_cost;
-            
-            // Itinerary
-            const itinContainer = document.getElementById('result-itinerary');
-            itinContainer.innerHTML = '';
-            for (const [day, desc] of Object.entries(data.itinerary)) {
-                itinContainer.innerHTML += `
-                    <div class="itinerary-step">
-                        <div class="text-white fw-bold">${day}</div>
-                        <div class="text-white-50 small">${desc}</div>
-                    </div>
-                `;
-            }
-
-            const gearContainer = document.getElementById('result-gear');
-            gearContainer.innerHTML = '';
-            data.recommended_gear.forEach(gear => {
-                const span = document.createElement('span');
-                span.className = 'gear-tag';
-                span.innerText = gear;
-                gearContainer.appendChild(span);
-            });
-
-            resultSection.style.display = 'block';
-            resultSection.scrollIntoView({ behavior: 'smooth' });
-            
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="fas fa-magic me-2"></i> GENERATE PLAN';
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="fas fa-magic me-2"></i> GENERATE PLAN';
-            alert('Something went wrong. Please try again.');
-        });
+        })();
     });
 </script>
 @endsection

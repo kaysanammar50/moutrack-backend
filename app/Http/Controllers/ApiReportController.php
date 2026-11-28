@@ -27,6 +27,7 @@ class ApiReportController extends Controller
         $request->validate([
             'gunung_id' => 'required|exists:gunungs,id',
             'jalur_id' => 'nullable|exists:jalurs,id',
+            'deskripsi' => 'required|string|min:5',
             'foto' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
             'latitude' => 'nullable|numeric',
             'longitude' => 'nullable|numeric',
@@ -41,6 +42,20 @@ class ApiReportController extends Controller
         $fotoPath = null;
         if ($request->hasFile('foto')) {
             $fotoPath = $request->file('foto')->store('laporan_user', 'public');
+        }
+
+        // 🛡️ ANTI-SPAM: Mencegah user mengirim laporan duplikat dalam waktu singkat (3 menit)
+        $isDuplicate = ReportModel::where('user_id', $request->user()->id_user)
+            ->where('gunung_id', $request->gunung_id)
+            ->where('laporan', $request->deskripsi)
+            ->where('created_at', '>=', now()->subMinutes(3))
+            ->exists();
+
+        if ($isDuplicate) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda sudah mengirim laporan yang sama baru-selesai. Silakan tunggu sebentar.'
+            ], 429);
         }
 
         $report = ReportModel::create([
