@@ -171,6 +171,7 @@ Route::get('/profile', fn () => redirect()->route('user-portal.download'));
 
     // SOS Monitoring Routes (Command Center) - Accessible by Staff
     Route::get('/sos-center', [SosController::class, 'index'])->name('sos.index');
+    Route::post('/sos-center/bulk-update', [SosController::class, 'bulkUpdate'])->name('sos.bulkUpdate');
     Route::put('/sos-center/{id}/update', [SosController::class, 'updateStatus'])->name('sos.updateStatus');
     Route::delete('/sos-center/{id}/delete', [SosController::class, 'destroy'])->name('sos.destroy');
     // 🛡️ FIX: /sos-debug DIHAPUS — membocorkan server logs ke browser

@@ -136,8 +136,10 @@ class ApiSOSController extends Controller
             ], 500);
         }
 
-        // ── Push notification (outside transaction — side effect) ───
-        $this->notifyOfficers($sos, $user);
+        // ── Push notification (outside transaction — run after HTTP response) ───
+        dispatch(function () use ($sos, $user) {
+            $this->notifyOfficers($sos, $user);
+        })->afterResponse();
 
         $sos->load(['gunung', 'jalur']);
         $displayName = $user->name ?? $user->username ?? ('Pendaki #' . $user->id_user);

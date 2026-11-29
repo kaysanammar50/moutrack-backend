@@ -13,6 +13,16 @@ mkdir -p /var/www/html/storage/app/public \
     /var/www/html/storage/framework/sessions \
     /var/www/html/storage/framework/views \
     /var/www/html/storage/logs
+
+# Restore Firebase Admin SDK credentials from Railway env var if provided
+if [ -n "${FIREBASE_CREDENTIALS_BASE64:-}" ]; then
+    echo "${FIREBASE_CREDENTIALS_BASE64}" | base64 -d > /var/www/html/storage/firebase-adminsdk.json
+    chmod 640 /var/www/html/storage/firebase-adminsdk.json
+elif [ -n "${FIREBASE_CREDENTIALS_JSON:-}" ]; then
+    printf '%s' "${FIREBASE_CREDENTIALS_JSON}" > /var/www/html/storage/firebase-adminsdk.json
+    chmod 640 /var/www/html/storage/firebase-adminsdk.json
+fi
+
 chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
 
 # Create public/storage symlink if missing

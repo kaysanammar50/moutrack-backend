@@ -32,37 +32,36 @@ class SosController extends Controller
             return redirect('/dashboard')->with('error', 'Akses ditolak. Hanya staff yang bisa mengakses SOS Center.');
         }
 
-        // Query dengan eager loading relasi
-        $query = SosAlert::with(['user', 'gunung', 'jalur', 'handler'])
-            ->latest();
-
-        // Filter berdasarkan gunung jika Officer
+        // Base scope query (filtered by gunung if Officer)
+        $baseQuery = SosAlert::query();
         if ($user->role === 'officer' && $user->gunung_id) {
-            $query->where('gunung_id', $user->gunung_id);
-            
+            $baseQuery->where('gunung_id', $user->gunung_id);
+
             Log::info('🔍 Filtered SOS by gunung', [
                 'user' => $user->name,
                 'gunung_id' => $user->gunung_id
             ]);
         }
 
-        $allAlerts = $query->get();
-        
-        // Pisahkan Alert Aktif dan Riwayat
-        $alerts = $allAlerts->whereIn('status', self::ACTIVE_SOS_STATUSES);
-        $history = $allAlerts->whereIn('status', ['resolved', 'false_alarm']);
-        
+        // Statistik Ringkas langsung dari DB (tanpa load seluruh riwayat ke memori)
+        $stats = [
+            'pending' => (clone $baseQuery)->where('status', 'pending')->count(),
+            'responding' => (clone $baseQuery)->where('status', 'responding')->count(),
+            'resolved' => (clone $baseQuery)->where('status', 'resolved')->count(),
+        ];
+
+        // Paginated Active Alerts, diurutkan dari priority_score tertinggi lalu terbaru
+        $alerts = (clone $baseQuery)
+            ->with(['user', 'gunung', 'jalur', 'handler'])
+            ->whereIn('status', self::ACTIVE_SOS_STATUSES)
+            ->orderByDesc('priority_score')
+            ->latest()
+            ->paginate(25);
+
         Log::info('📊 SOS Dashboard loaded', [
-            'total_alerts' => $alerts->count(),
+            'total_alerts' => $alerts->total(),
             'user' => $user->name
         ]);
-        
-        // Statistik Ringkas
-        $stats = [
-            'pending' => $alerts->where('status', 'pending')->count(),
-            'responding' => $alerts->where('status', 'responding')->count(),
-            'resolved' => $history->where('status', 'resolved')->count(),
-        ];
 
         // Ambil list personil Officer (untuk delegasi)
         $availableOfficers = User::where('role', 'officer');
@@ -71,7 +70,55 @@ class SosController extends Controller
         }
         $availableOfficers = $availableOfficers->get(['id_user', 'name', 'role', 'gunung_id']);
 
-        return view('sos.index', compact('alerts', 'history', 'stats', 'availableOfficers'));
+        return view('sos.index', compact('alerts', 'stats', 'availableOfficers'));
+    }
+
+    /**
+     * Bulk Update Status Penanganan SOS (untuk penanganan mass-SOS)
+     */
+    public function bulkUpdate(Request $request)
+    {
+        $user = Auth::user();
+        if (!$user || !in_array($user->role, ['admin', 'officer'])) {
+            return redirect('/dashboard')->with('error', 'Akses ditolak.');
+        }
+
+        $validated = $request->validate([
+            'sos_ids' => 'required|array|min:1',
+            'sos_ids.*' => 'integer|exists:sos_alerts,id',
+            'status' => 'required|in:pending,acknowledged,responding,resolved,false_alarm',
+            'officer_id' => 'nullable|exists:users,id_user',
+            'handler_notes' => 'nullable|string|max:1000',
+        ]);
+
+        $query = SosAlert::whereIn('id', $validated['sos_ids']);
+        if ($user->role === 'officer' && $user->gunung_id) {
+            $query->where('gunung_id', $user->gunung_id);
+        }
+
+        $updates = [
+            'status' => $validated['status'],
+            'handled_by' => $validated['officer_id'] ?? $user->id_user,
+        ];
+
+        if (!empty($validated['handler_notes'])) {
+            $updates['handler_notes'] = $validated['handler_notes'];
+        }
+        if (in_array($validated['status'], ['resolved', 'false_alarm'])) {
+            $updates['resolved_at'] = now();
+        } else {
+            $updates['resolved_at'] = null;
+        }
+
+        $updatedCount = $query->update($updates);
+
+        Log::info('🚨 BULK SOS UPDATE', [
+            'count' => $updatedCount,
+            'status' => $validated['status'],
+            'by' => $user->name,
+        ]);
+
+        return redirect()->back()->with('success', "✅ {$updatedCount} SOS berhasil diperbarui menjadi " . strtoupper($validated['status']) . ".");
     }
 
     /**

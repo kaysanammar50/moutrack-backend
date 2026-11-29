@@ -86,15 +86,37 @@
 
     <!-- Active SOS Table -->
     <div class="card bg-dark border-secondary shadow-lg">
-        <div class="card-header border-secondary bg-transparent py-3">
-            <h5 class="text-white mb-0 fw-bold"><i class="fas fa-satellite-dish text-danger me-2"></i>Live Alert Feed</h5>
+        <div class="card-header border-secondary bg-transparent py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h5 class="text-white mb-0 fw-bold"><i class="fas fa-satellite-dish text-danger me-2"></i>Live Alert Feed ({{ $alerts->total() }})</h5>
+            <form id="bulkSosForm" action="{{ route('sos.bulkUpdate') }}" method="POST" class="d-flex flex-wrap align-items-center gap-2 d-none">
+                @csrf
+                <span class="badge bg-warning text-dark" id="bulkSelectedCount">0 dipilih</span>
+                <select name="status" class="form-select form-select-sm bg-dark text-white border-secondary" style="width: auto;" required>
+                    <option value="acknowledged">👁️ Acknowledged</option>
+                    <option value="responding">🚑 Responding</option>
+                    <option value="resolved">✅ Resolved</option>
+                    <option value="false_alarm">❌ False Alarm</option>
+                </select>
+                <select name="officer_id" class="form-select form-select-sm bg-dark text-white border-secondary" style="width: auto;">
+                    <option value="">Handler: Saya</option>
+                    @foreach($availableOfficers as $off)
+                        <option value="{{ $off->id_user }}">{{ $off->name }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" class="btn btn-sm btn-warning fw-bold">
+                    <i class="fas fa-tasks me-1"></i>Terapkan Massal
+                </button>
+            </form>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table table-dark table-hover align-middle mb-0">
                     <thead class="text-white-50 small text-uppercase">
                         <tr>
-                            <th class="ps-4">ID & Time</th>
+                            <th class="ps-4" style="width: 36px;">
+                                <input type="checkbox" class="form-check-input" id="selectAllSos" title="Pilih semua">
+                            </th>
+                            <th>ID & Time</th>
                             <th>Target Info</th>
                             <th>Coordinates</th>
                             <th>Operation Status</th>
@@ -106,7 +128,14 @@
                         @forelse($alerts as $sos)
                         <tr class="{{ $sos->status == 'pending' ? 'bg-danger bg-opacity-10' : '' }}">
                             <td class="ps-4">
-                                <strong class="text-white">#{{ $sos->id }}</strong><br>
+                                <input type="checkbox" class="form-check-input sos-checkbox" value="{{ $sos->id }}">
+                            </td>
+                            <td>
+                                <strong class="text-white">#{{ $sos->id }}</strong>
+                                @if(($sos->priority_score ?? 0) >= 30)
+                                    <span class="badge bg-danger ms-1">P{{ $sos->priority_score }}</span>
+                                @endif
+                                <br>
                                 <small class="text-muted">{{ $sos->created_at->format('d M H:i') }}</small>
                             </td>
                             <td>
@@ -234,7 +263,7 @@
                         </div>
                         @empty
                         <tr>
-                            <td colspan="6" class="text-center py-5">
+                            <td colspan="7" class="text-center py-5">
                                 <div class="text-success mb-3"><i class="fas fa-shield-alt fa-3x opacity-50"></i></div>
                                 <h5 class="text-white mb-1">All Clear</h5>
                                 <p class="text-white-50 mb-0">No active emergency signals currently detected.</p>
@@ -244,6 +273,11 @@
                     </tbody>
                 </table>
             </div>
+            @if($alerts->hasPages())
+                <div class="p-3 border-top border-secondary d-flex justify-content-end">
+                    {{ $alerts->links('pagination::bootstrap-4') }}
+                </div>
+            @endif
         </div>
     </div>
 </div>
@@ -425,6 +459,43 @@
         // Increase polling frequency for critical safety (2s)
         setInterval(refreshSos, 2000);
         refreshSos();
+
+        // ── BULK SOS SELECTION ────────────────────────────────────────────
+        var selectAllCheckbox = document.getElementById('selectAllSos');
+        var bulkForm = document.getElementById('bulkSosForm');
+        var bulkCount = document.getElementById('bulkSelectedCount');
+
+        function syncBulkSelection() {
+            var checked = Array.from(document.querySelectorAll('.sos-checkbox:checked'));
+            if (checked.length > 0) {
+                bulkForm.classList.remove('d-none');
+                bulkCount.textContent = checked.length + ' dipilih';
+            } else {
+                bulkForm.classList.add('d-none');
+            }
+            // Rebuild hidden inputs for sos_ids[]
+            bulkForm.querySelectorAll('input[name="sos_ids[]"]').forEach(el => el.remove());
+            checked.forEach(cb => {
+                var hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.name = 'sos_ids[]';
+                hidden.value = cb.value;
+                bulkForm.appendChild(hidden);
+            });
+        }
+
+        if (selectAllCheckbox) {
+            selectAllCheckbox.addEventListener('change', function() {
+                document.querySelectorAll('.sos-checkbox').forEach(cb => {
+                    cb.checked = selectAllCheckbox.checked;
+                });
+                syncBulkSelection();
+            });
+        }
+
+        document.querySelectorAll('.sos-checkbox').forEach(cb => {
+            cb.addEventListener('change', syncBulkSelection);
+        });
     });
 
     function playSosAudio(url, btn) {
