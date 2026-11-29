@@ -1,2 +1,13 @@
-*
 !.gitignore
+!foto_gunung/
+!foto_gunung/**
+!foto_peta/
+!foto_peta/**
+!photos/
+!photos/**
+!profile-photos/
+!profile-photos/**
+!water_sources/
+!water_sources/**
+!laporan_user/
+!laporan_user/**

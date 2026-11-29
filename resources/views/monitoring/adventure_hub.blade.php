@@ -212,9 +212,10 @@
                 "sources": {
                     "carto-dark": {
                         "type": "raster",
-                        "tiles": ["https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png", "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"],
+                        "tiles": ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
                         "tileSize": 256,
-                        "attribution": "&copy; CARTO"
+                        "attribution": "&copy; Esri",
+                        "maxzoom": 16
                     },
                     "esri-sat": {
                         "type": "raster",
