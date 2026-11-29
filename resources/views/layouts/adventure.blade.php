@@ -136,10 +136,28 @@
             border-radius: 4px;
         }
 
-        @media (max-width: 991.98) {
+        @media (max-width: 991.98px) {
+            .adventure-sidebar {
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                height: 100vh;
+                margin: 0 !important;
+                transform: translateX(-100%);
+                z-index: 1050;
+            }
+
             #wrapper.toggled .adventure-sidebar {
+                transform: translateX(0) !important;
+                margin-left: 0 !important;
                 height: 100vh;
                 overflow-y: auto;
+            }
+
+            #page-content-wrapper {
+                min-width: 0;
+                width: 100%;
+                overflow-x: hidden;
             }
         }
 
