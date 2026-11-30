@@ -38,27 +38,36 @@ class SendBroadcastNotificationJob
             return;
         }
 
-        $factory = (new Factory)->withServiceAccount($credentialsPath);
-        $messaging = $factory->createMessaging();
+        try {
+            $factory = (new Factory)->withServiceAccount($credentialsPath);
+            $messaging = $factory->createMessaging();
 
-        $notification = Notification::create($this->title, $this->body);
+            $notification = Notification::create($this->title, $this->body);
 
-        $message = CloudMessage::withTarget('topic', $this->topic)
-            ->withNotification($notification)
-            ->withData([
+            $message = CloudMessage::withTarget('topic', $this->topic)
+                ->withNotification($notification)
+                ->withData([
+                    'type' => $this->type,
+                    'target' => $this->target,
+                    'judul' => $this->title,
+                    'message' => $this->body,
+                    'click_action' => 'OPEN_BROADCAST_SCREEN',
+                ]);
+
+            $messaging->send($message);
+
+            Log::info('Broadcast push sent', [
+                'topic' => $this->topic,
                 'type' => $this->type,
-                'target' => $this->target,
-                'judul' => $this->title,
-                'message' => $this->body,
-                'click_action' => 'OPEN_BROADCAST_SCREEN',
             ]);
-
-        $messaging->send($message);
-
-        Log::info('Broadcast push sent', [
-            'topic' => $this->topic,
-            'type' => $this->type,
-        ]);
+        } catch (\Throwable $e) {
+            Log::error('Broadcast push failed', [
+                'topic' => $this->topic,
+                'type' => $this->type,
+                'error' => $e->getMessage(),
+            ]);
+            throw $e;
+        }
     }
 
     public function failed(\Throwable $exception): void

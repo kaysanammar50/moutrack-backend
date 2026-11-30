@@ -87,16 +87,25 @@ class BroadcastController extends Controller
             $topic = 'gunung_' . $request->target;
         }
 
-        // Sync call instead of Job for presentation stability
-        (new \App\Jobs\SendBroadcastNotificationJob(
-            topic: $topic,
-            title: $judul,
-            body: $request->isi,
-            type: (string) ($request->type ?? 'info'),
-            target: (string) $request->target
-        ))->handle();
+        // Sync call — isolate FCM failures so broadcast history still saves
+        try {
+            (new \App\Jobs\SendBroadcastNotificationJob(
+                topic: $topic,
+                title: $judul,
+                body: $request->isi,
+                type: (string) ($request->type ?? 'info'),
+                target: (string) $request->target
+            ))->handle();
 
-        return redirect('/broadcast')->with('success', "Broadcast tersimpan. Push notification dijadwalkan ke topic {$topic}.");
+            return redirect('/broadcast')->with('success', "Broadcast tersimpan. Push notification dikirim ke topic {$topic}.");
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Broadcast push failed', [
+                'topic' => $topic,
+                'error' => $e->getMessage(),
+            ]);
+
+            return redirect('/broadcast')->with('error', "Broadcast tersimpan, tapi push gagal: {$e->getMessage()}");
+        }
     }
 
     public function destroy($id)

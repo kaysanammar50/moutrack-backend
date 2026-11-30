@@ -14,13 +14,21 @@ mkdir -p /var/www/html/storage/app/public \
     /var/www/html/storage/framework/views \
     /var/www/html/storage/logs
 
-# Restore Firebase Admin SDK credentials from Railway env var if provided
-if [ -n "${FIREBASE_CREDENTIALS_BASE64:-}" ]; then
-    echo "${FIREBASE_CREDENTIALS_BASE64}" | base64 -d > /var/www/html/storage/firebase-adminsdk.json
-    chmod 640 /var/www/html/storage/firebase-adminsdk.json
-elif [ -n "${FIREBASE_CREDENTIALS_JSON:-}" ]; then
+# Restore Firebase Admin SDK credentials from Railway env var if provided.
+# Prefer FIREBASE_CREDENTIALS_JSON (raw JSON) to avoid base64 paste issues.
+if [ -n "${FIREBASE_CREDENTIALS_JSON:-}" ]; then
     printf '%s' "${FIREBASE_CREDENTIALS_JSON}" > /var/www/html/storage/firebase-adminsdk.json
     chmod 640 /var/www/html/storage/firebase-adminsdk.json
+    echo "Firebase credentials restored from FIREBASE_CREDENTIALS_JSON"
+elif [ -n "${FIREBASE_CREDENTIALS_BASE64:-}" ]; then
+    # Strip whitespace/newlines; do not crash the container on bad input
+    if printf '%s' "${FIREBASE_CREDENTIALS_BASE64}" | tr -d '[:space:]' | base64 -d > /var/www/html/storage/firebase-adminsdk.json 2>/dev/null; then
+        chmod 640 /var/www/html/storage/firebase-adminsdk.json
+        echo "Firebase credentials restored from FIREBASE_CREDENTIALS_BASE64"
+    else
+        rm -f /var/www/html/storage/firebase-adminsdk.json
+        echo "Warning: FIREBASE_CREDENTIALS_BASE64 is invalid (base64 decode failed); push notifications disabled"
+    fi
 fi
 
 chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
